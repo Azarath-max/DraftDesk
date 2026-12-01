@@ -11,10 +11,10 @@ A support inbox where Gemini classifies and drafts replies from your knowledge b
 - [x] Day 4 — React frontend
 - [x] Day 5 — approval flow + audit trail
 - [x] Day 6 — dashboard + review SLA
-- [x] Day 7 — testing depth (98 tests, 100% app coverage)
-- [x] Day 8 — GitHub Actions CI
-- [ ] Day 9 — deploy
-- [ ] Day 10 — polish + demo
+- [x] Day 7 — testing depth (98 tests; coverage gate ≥95%)
+- [x] Day 8 — GitHub Actions CI (green on push to `master`)
+- [ ] Day 9 — deploy (prep done; deploy pending Render + Vercel)
+- [ ] Day 10 — polish + demo (prep done; demo pending)
 
 ## Layout
 
@@ -46,7 +46,7 @@ Pages: `/login`, `/dashboard`, `/tickets`, `/tickets/:id`, `/knowledge`. `/dashb
 
 The UI uses a small component layer in `src/index.css` (`ds-card`, `ds-input`, `ds-btn-*`, `ds-tag-*`) so pages stay compact and visually consistent. Palette: warm canvas, white surfaces, near-black ink, hairline borders, muted status colors — no gradients or decorative noise.
 
-## Local database (current)
+## Local database
 
 Local dev uses Postgres with pgvector via Docker Compose (`draftdesk-db-1`, port 5432). Start it from the project root:
 
@@ -66,7 +66,7 @@ SQLite cannot do pgvector search, so it is not a viable fallback from Day 3 onwa
 
 `backend/.env` needs `GEMINI_API_KEY` (Google AI Studio). Optional overrides: `GEMINI_MODEL`, `GEMINI_EMBEDDING_MODEL`, `EMBEDDING_DIMENSIONS`. Triage failures return **502** with a readable detail rather than crashing the request.
 
-## Local setup (Day 1)
+## Local setup
 
 ```powershell
 cd D:\DraftDesk\backend
@@ -108,16 +108,16 @@ cd D:\DraftDesk\backend
 .\.venv\Scripts\python.exe -m ruff check app tests migrations
 ```
 
-Current result: **98 passed**, **100% statement coverage** across `app/`. Coverage is a signal, not the goal — the added tests target failure paths (bad JWTs, AI outages, ownership violations, failed embeddings) and exact SLA boundaries.
+Current result: **98 passed**, coverage gate passed (**99.82%** at last run, ≥95% required). Coverage is a signal, not the goal — the added tests target failure paths (bad JWTs, AI outages, ownership violations, failed embeddings) and exact SLA boundaries.
 
 ## CI
 
-`.github/workflows/ci.yml` runs on pushes to `main`, pull requests, and manual dispatch.
+`.github/workflows/ci.yml` runs on pushes to `master`, pull requests, and manual dispatch.
 
 - **Backend job** — starts a `pgvector/pgvector:pg17` service, creates separate test and migration databases, applies and reverses every Alembic revision, runs Ruff, then runs pytest with `--cov-fail-under=95`.
 - **Frontend job** — uses `npm ci`, builds the Vite app, and audits production dependencies at `--audit-level=high`.
 
-CI is configured but has not run yet: this folder is not a Git repository and has no GitHub remote. To enable it, initialize Git, push the project to GitHub, and keep the workflow at `.github/workflows/ci.yml`.
+Latest run: **success** (run `46772892441`) — both jobs green. The workflow lives at `.github/workflows/ci.yml`; the repo is initialized and pushed to GitHub (`github.com/Azarath-max/DraftDesk`).
 
 ## Deploy (Day 9)
 
