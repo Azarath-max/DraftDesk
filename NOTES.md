@@ -48,7 +48,7 @@ Add 2–3 lines here each day. These are for you, not recruiters.
 - **JSX / components**: `Page` is just a function returning markup. Compose small components instead of one giant file.
 - **State (`useState`)**: a component re-renders when state changes. Forms use *controlled inputs* — `value` comes from state, `onChange` updates it.
 - **`useEffect`**: runs side effects (like fetching) after render. The dependency array `[id, reload]` re-runs it when those values change.
-- **React Router**: `BrowserRouter` + `Routes` map URLs to components. `Outlet` renders the matched child inside `Layout`; `useParams()` reads `:id`.
+- **React Router**: `BrowserRouter` + `Routes` map URLs to components. `Route` renders the matched component. `useParams()` reads `:id`.
 - **Fetch wrapper**: `src/api.js` adds the Bearer token to every request and turns a 401 into a redirect to `/login`. One place for all API calls.
 - **Tailwind**: utility classes (`mt-6`, `text-sm`, `bg-white`) instead of a CSS file. Config scans `src/**/*.jsx` for class names.
 - **CORS**: the browser blocks cross-origin requests unless the API sends `Access-Control-Allow-Origin`. FastAPI's `CORSMiddleware` allows only the Vite origin.
@@ -77,14 +77,6 @@ Add 2–3 lines here each day. These are for you, not recruiters.
 - **Dashboard query shape**: one owner-scoped SELECT, then in-memory evaluation of a small list. That is simpler than several SQL aggregates and completely fine for this scale; add SQL aggregation only when the queue is genuinely large.
 - **Frontend loading state**: `Dashboard.jsx` renders metrics only after data exists, so the page never flashes misleading zeros while a request is in flight.
 
-## Day 8 — CI
-
-- **Service containers**: GitHub Actions can spin up a real Postgres/pgvector container next to the job. That keeps CI close to production behavior, which matters because SQLite cannot stand in for pgvector or the migration path.
-- **Separate databases for separate jobs**: CI creates `draftdesk_test` for pytest and `draftdesk_migrate` for Alembic. The migration DB proves `upgrade head → downgrade base → upgrade head` is reversible without touching test data.
-- **`npm ci` vs `npm install`**: `npm ci` installs exactly from `package-lock.json` and fails on drift. In CI that makes builds reproducible; locally `npm install` is fine when you intentionally change dependencies.
-- **Coverage threshold as a gate**: `--cov-fail-under=95` turns coverage into a minimum quality signal. The number is not the goal, but it catches accidental drops when new code is added without tests.
-- **CI configured is not CI running**: the workflow file is ready, but this workspace is not a Git repo and has no GitHub remote. Until it is pushed to GitHub, checks only run locally.
-
 ## Day 7 — testing depth
 
 - **Coverage as a map, not a score**: `pytest-cov` showed exactly which branches were untested (auth failures, Gemini error handling, naive timestamps). I added tests for those behaviors, then reached 100% statement coverage — but the value is the failure-path tests, not the number.
@@ -94,3 +86,17 @@ Add 2–3 lines here each day. These are for you, not recruiters.
 - **Observable behavior over implementation**: AI-failure tests assert the ticket is still `new`, has no draft, and has only a `created` audit event. That protects the product rule even if the code around it changes.
 - **Boundary tests**: SLA states flip exactly at the deadline and at the 25% at-risk threshold. Off-by-one errors are easiest to catch with exact boundary cases, not "roughly 3 hours ago" cases.
 
+## Day 8 — CI
+
+- **Service containers**: GitHub Actions can spin up a real Postgres/pgvector container next to the job. That keeps CI close to production behavior, which matters because SQLite cannot stand in for pgvector or the migration path.
+- **Separate databases for separate jobs**: CI creates `draftdesk_test` for pytest and `draftdesk_migrate` for Alembic. The migration DB proves `upgrade head → downgrade base → upgrade head` is reversible without touching test data.
+- **`npm ci` vs `npm install`**: `npm ci` installs exactly from `package-lock.json` and fails on drift. In CI that makes builds reproducible; locally `npm install` is fine when you intentionally change dependencies.
+- **Coverage threshold as a gate**: `--cov-fail-under=95` turns coverage into a minimum quality signal. The number is not the goal, but it catches accidental drops when new code is added without tests.
+- **CI configured is not CI running**: the workflow file is ready, but this workspace is not a Git repository and has no GitHub remote. Until it is pushed to GitHub, checks only run locally.
+
+## Day 9 — deploy prep
+
+- **CORS via env**: `CORS_ORIGINS` (comma-separated) overrides the dev allowlist, so the production Vercel origin can be allow-listed at deploy time without code edits. Dev defaults stay in `app/config.py`.
+- **Frontend API base via env**: `VITE_API_URL` (defaults to `http://localhost:8000`) — the deployed frontend needs it pointing at the Render backend.
+- **Deploy targets**: Render (backend, Docker + Postgres w/ pgvector) and Vercel (frontend). Full steps are in the README's Deploy section.
+- **Deploy order matters**: backend first (env vars + migrations), then frontend with `VITE_API_URL` set to the Render URL.

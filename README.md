@@ -119,6 +119,30 @@ Current result: **98 passed**, **100% statement coverage** across `app/`. Covera
 
 CI is configured but has not run yet: this folder is not a Git repository and has no GitHub remote. To enable it, initialize Git, push the project to GitHub, and keep the workflow at `.github/workflows/ci.yml`.
 
+## Deploy (Day 9)
+
+Targets: **Render** (backend) + **Vercel** (frontend).
+
+### Backend on Render
+
+- Create a **Web Service** from the repo, root directory `backend`, runtime **Python 3** (or Docker — `backend/Dockerfile` is provided).
+- Build/start: `pip install -r requirements.txt` → `alembic upgrade head` → `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
+- Environment variables: `DATABASE_URL` (your Render Postgres / external Postgres with pgvector), `SECRET_KEY` (32+ chars), `GEMINI_API_KEY`.
+- Add the Vercel frontend origin to `CORS_ORIGINS` (comma-separated), e.g. `https://<your-app>.vercel.app`.
+
+### Frontend on Vercel
+
+- Root directory: `frontend`.
+- Build command: `npm run build`; output directory: `dist`.
+- Environment variable: `VITE_API_URL=https://<your-render-app>.onrender.com` (no trailing `/api/v1` — the app appends `/api/v1`).
+
+### Deploy order
+
+1. Push to GitHub (already initialized locally — see Day 8 notes).
+2. Deploy backend on Render, set env vars, deploy.
+3. Deploy frontend on Vercel with `VITE_API_URL` pointing at the Render URL.
+4. In the running app, register/login and triage a ticket to confirm the full loop against the live URLs.
+
 ## API
 
 ### Auth

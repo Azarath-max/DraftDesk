@@ -36,6 +36,14 @@ class Settings(BaseSettings):
             raise ValueError("SECRET_KEY must be at least 32 characters (see .env.example)")
         return value
 
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def parse_cors_origins(cls, value: object) -> object:
+        """Accept comma-separated origins from the environment, e.g. CORS_ORIGINS=https://x.vercel.app,https://y.vercel.app."""
+        if isinstance(value, str):
+            return [origin.strip() for origin in value.split(",") if origin.strip()]
+        return value
+
 
 @lru_cache
 def get_settings() -> Settings:
