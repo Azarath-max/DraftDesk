@@ -143,6 +143,20 @@ Targets: **Render** (backend) + **Vercel** (frontend).
 3. Deploy frontend on Vercel with `VITE_API_URL` pointing at the Render URL.
 4. In the running app, register/login and triage a ticket to confirm the full loop against the live URLs.
 
+## Demo (Day 10)
+
+End-to-end flow to demo the core product rule: **AI drafts, human decides.**
+
+1. Start the stack: `docker compose up -d db`, backend venv + `alembic upgrade head` + `uvicorn`, frontend `npm run dev`.
+2. Register an account, add a knowledge document (e.g. refund policy).
+3. Create a ticket, run triage → Gemini drafts with citations → status `awaiting_review`.
+4. Approve or reject from the ticket detail; audit trail records the human action.
+5. Watch the dashboard: SLA states, deadlines, at-risk flags.
+
+Live demo once Render + Vercel are up: same steps against the deployed URLs (`VITE_API_URL` → Render API, backend `CORS_ORIGINS` → Vercel frontend).
+
+No message is ever sent automatically — approval means a human accepted the draft; delivery is intentionally out of scope.
+
 ## API
 
 ### Auth
@@ -190,7 +204,7 @@ Targets: **Render** (backend) + **Vercel** (frontend).
 - AI output is validated twice: Pydantic checks the shape, then code checks that cited IDs came from retrieved documents.
 - Gemini never sends anything: it drafts, and code sets status to `awaiting_review`. Explicit crisis language ("fraud", "lawsuit") forces `urgent` regardless of the model's suggestion.
 - Cited knowledge IDs are stored on the ticket (`source_ids`) so the UI can show where a draft came from.
-- CORS allows only the Vite dev origin (`localhost:5173`); production origins will be added at deploy time.
+- CORS defaults to the Vite dev origins; set `CORS_ORIGINS` (comma-separated) in `backend/.env` for production.
 - Status changes go through a tiny finite-state machine (`routing.py`). E.g. `new → sent` returns **409**, not a silent write.
 - Every meaningful change appends an `audit_events` row in the same transaction, with an actor email snapshot and optional detail (e.g. rejection reason).
 - Approval sets status to `approved`, not `sent`: no email provider is connected yet, so the app never claims a message left the building.
