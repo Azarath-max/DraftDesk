@@ -1,0 +1,77 @@
+const BASE = 'http://localhost:8000/api/v1'
+const TOKEN_KEY = 'draftdesk_token'
+
+export function getToken() {
+  return localStorage.getItem(TOKEN_KEY)
+}
+
+export function setToken(token) {
+  localStorage.setItem(TOKEN_KEY, token)
+}
+
+export function clearToken() {
+  localStorage.removeItem(TOKEN_KEY)
+}
+
+async function request(path, options = {}) {
+  const token = getToken()
+  const response = await fetch(`${BASE}${path}`, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...options.headers,
+    },
+  })
+
+  if (response.status === 401) {
+    clearToken()
+    window.location.assign('/login')
+    throw new Error('Session expired')
+  }
+  if (!response.ok) {
+    let detail = response.statusText
+    try {
+      detail = (await response.json()).detail || detail
+    } catch {
+      // Keep the HTTP status text if the body is not JSON.
+    }
+    throw new Error(typeof detail === 'string' ? detail : JSON.stringify(detail))
+  }
+  if (response.status === 204) return null
+  return response.json()
+}
+
+function query(params = {}) {
+  const search = new URLSearchParams(params).toString()
+  return search ? `?${search}` : ''
+}
+
+export const api = {
+  login: (email, password) =>
+    request('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    }),
+  me: () => request('/auth/me'),
+  dashboard: () => request('/dashboard'),
+  tickets: (params) => request(`/tickets${query(params)}`),
+  ticket: (id) => request(`/tickets/${id}`),
+  events: (id) => request(`/tickets/${id}/events`),
+  triage: (id) => request(`/tickets/${id}/triage`, { method: 'POST' }),
+  approve: (id) => request(`/tickets/${id}/approve`, { method: 'POST' }),
+  reject: (id, reason) =>
+    request(`/tickets/${id}/reject`, {
+      method: 'POST',
+      body: JSON.stringify({ reason: reason || null }),
+    }),
+  updateStatus: (id, status) =>
+    request(`/tickets/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }),
+  knowledge: (params) => request(`/knowledge${query(params)}`),
+  addKnowledge: (payload) =>
+    request('/knowledge', { method: 'POST', body: JSON.stringify(payload) }),
+  deleteKnowledge: (id) => request(`/knowledge/${id}`, { method: 'DELETE' }),
+}

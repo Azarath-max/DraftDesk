@@ -1,0 +1,43 @@
+from functools import lru_cache
+
+from pydantic import field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """All configuration comes from environment variables / .env."""
+
+    app_name: str = "DraftDesk"
+    database_url: str = (
+        "postgresql+psycopg://draftdesk:draftdesk@localhost:5432/draftdesk"
+    )
+    secret_key: str = "change-me"
+    access_token_expire_minutes: int = 60
+    algorithm: str = "HS256"
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-3.1-flash-lite"
+    gemini_embedding_model: str = "gemini-embedding-001"
+    embedding_dimensions: int = 768
+    cors_origins: list[str] = [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        # Vite silently moves to 5174 when 5173 is already occupied.
+        "http://localhost:5174",
+        "http://127.0.0.1:5174",
+    ]
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    @field_validator("secret_key")
+    @classmethod
+    def strong_secret_key(cls, value: str) -> str:
+        """Refuse weak keys instead of silently signing tokens with them."""
+        if value == "change-me" or len(value) < 32:
+            raise ValueError("SECRET_KEY must be at least 32 characters (see .env.example)")
+        return value
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Parse .env once and reuse it (cached) for the whole process."""
+    return Settings()
