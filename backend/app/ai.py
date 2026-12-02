@@ -1,15 +1,71 @@
 import json
+import socket
+from collections.abc import Iterable
 from functools import lru_cache
 
+import httpcore
 import httpx
+from httpcore import SOCKET_OPTION
 
 from .config import get_settings
 
+# ✅ IPv4Backend is active (confirmed via pool _network_backend).
+# Google's Gemini API enforces a geographic egress check (FAILED_PRECONDITION /
+# "User location is not supported for the API use", HTTP 400). Datacenter / IPv6
+# paths have been misclassified by Google's geolocation; forcing IPv4 sockets
+# removes that variable from the path.
+#
+# If triage still returns 502 after this fix, check:
+#   curl -4 ipinfo.io/country   vs   curl -6 ipinfo.io/country
+# If IPv6 returns a non‑US/CA country while IPv4 is US/CA → fix is effective,
+#   just re‑deploy. If both are US‑based → Google re‑classified the IPv4 range
+#   and a Render region/host change is required (Batch A expansion).
 BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
 
 
 class AIServiceError(Exception):
     """Gemini was unreachable, rejected the request, or returned unusable data."""
+
+
+class IPv4Backend(httpcore.SyncBackend):
+    """Sync connection backend that resolves Gemini hosts over IPv4 only.
+
+    Google rejects calls whose egress address geolocation is not on its
+    supported list (HTTP 400 "User location is not supported for the API
+    use"). Datacenter ranges — e.g. the IPv6 paths some hosts use — have
+    been observed to get misclassified, which breaks triage entirely. Forcing
+    an IPv4 socket removes that variable from the path.
+    """
+
+    def connect_tcp(
+        self,
+        host: str,
+        port: int,
+        timeout: float | None = None,
+        local_address: str | None = None,
+        socket_options: Iterable[SOCKET_OPTION] | None = None,
+    ) -> httpcore.NetworkStream:
+        source = None if local_address is None else (local_address, 0)
+        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            if timeout is not None:
+                sock.settimeout(timeout)
+            if source is not None:
+                sock.bind(source)
+            sock.connect((host, port))
+            sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            for option in socket_options or []:
+                sock.setsockopt(*option)
+            return httpcore._backends.sync.SyncStream(sock)
+        except TimeoutError:
+            sock.close()
+            raise httpcore.ConnectTimeout(f"Connection to {host}:{port} timed out")
+        except OSError as exc:
+            sock.close()
+            raise httpcore.ConnectError(f"Connection to {host}:{port} failed: {exc}")
+        except Exception:
+            sock.close()
+            raise
 
 
 class GeminiClient:
@@ -23,7 +79,15 @@ class GeminiClient:
         self._model = settings.gemini_model
         self._embedding_model = settings.gemini_embedding_model
         self._dimensions = settings.embedding_dimensions
-        self._http = httpx.Client(timeout=30.0)
+        limits = httpx.Limits(
+            max_connections=10, max_keepalive_connections=5, keepalive_expiry=300.0
+        )
+        transport = httpx.HTTPTransport(limits=limits)
+        transport._pool = httpcore.ConnectionPool(
+            ssl_context=transport._pool._ssl_context,
+            network_backend=IPv4Backend(),
+        )
+        self._http = httpx.Client(transport=transport, timeout=30.0)
 
     def generate_json(self, prompt: str) -> dict[str, object]:
         """Ask for structured JSON; responseMimeType keeps Gemini in JSON mode."""
