@@ -19,12 +19,12 @@ const actionLabels = {
 }
 
 const actionColors = {
-  created: "#e3f2fd",        // subtle blue
-  triaged: "#e8f5e9",        // subtle green
-  draft_edited: "#fff3e0",   // subtle orange
-  approved: "#e0f7fa",       // subtle cyan
-  rejected: "#ffebee",       // subtle red
-  status_changed: "#f3e5f5", // subtle purple
+  created: "#2196F5",        // vibrant blue
+  triaged: "#4CAF50",        // vibrant green
+  draft_edited: "#FF9800",   // vibrant orange
+  approved: "#00BCD4",       // vibrant cyan
+  rejected: "#F44336",       // vibrant red
+  status_changed: "#9C27B0", // vibrant purple
 }
 
 function draftTagLabel(status) {
