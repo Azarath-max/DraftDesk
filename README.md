@@ -119,6 +119,8 @@ End-to-end flow to demo the core product rule: **AI drafts, human decides.**
 
 Live demo once Render + Vercel are up: same steps against the deployed URLs (`VITE_API_URL` → Render API, backend `CORS_ORIGINS` → Vercel frontend).
 
+Full walkthrough with production screenshots: [`docs/DEMO.md`](docs/DEMO.md).
+
 No message is ever sent automatically — approval means a human accepted the draft; delivery is intentionally out of scope.
 
 ## API
