@@ -11,6 +11,7 @@ from .db import get_db
 from .deps import get_current_user
 from .routing import (
     can_approve,
+    can_edit_draft,
     can_reject,
     can_transition,
     can_triage,
@@ -168,6 +169,40 @@ def update_ticket_status(
     return ticket
 
 
+@router.patch("/{ticket_id}/draft", response_model=schemas.TicketRead)
+def edit_draft(
+    ticket_id: int,
+    payload: schemas.DraftEdit,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    """Let a human fix the AI draft before approving. Never sends anything."""
+    ticket = get_owned_ticket(db, ticket_id, current_user.id)
+    if not can_edit_draft(ticket.status, ticket.draft_reply):
+        raise HTTPException(
+            status_code=409,
+            detail="Only a draft awaiting review can be edited",
+        )
+
+    text = payload.draft_reply.strip()
+    if text == (ticket.draft_reply or "").strip():
+        return ticket
+
+    ticket.draft_reply = text
+    ticket.draft_edited = True
+    # Deliberately no draft text in the audit detail: it can contain PII.
+    record_event(
+        db,
+        ticket,
+        current_user,
+        models.AuditAction.DRAFT_EDITED,
+        "Agent edited the AI draft",
+    )
+    db.commit()
+    db.refresh(ticket)
+    return ticket
+
+
 @router.post("/{ticket_id}/approve", response_model=schemas.TicketRead)
 def approve_ticket(
     ticket_id: int,
@@ -274,6 +309,7 @@ def triage_ticket(
     ticket.category = result.category
     ticket.sentiment = result.sentiment
     ticket.draft_reply = result.draft_reply
+    ticket.draft_edited = False
     ticket.source_ids = result.source_ids
     ticket.status = decide_status()
     sources = ", ".join(map(str, result.source_ids)) or "none"

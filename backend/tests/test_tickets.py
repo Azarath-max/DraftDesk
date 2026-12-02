@@ -14,6 +14,30 @@ def create_ticket(client, headers, **overrides):
     return client.post(TICKET_URL, headers=headers, json=payload)
 
 
+def triaged_ticket(client, headers, fake_ai):
+    """A ticket with an AI draft waiting for a human."""
+    document = client.post(
+        "/api/v1/knowledge",
+        headers=headers,
+        json={"title": "Refund policy", "content": "Refunds within 30 days."},
+    ).json()
+    fake_ai.response = {
+        "priority": "high",
+        "category": "billing",
+        "sentiment": "negative",
+        "draft_reply": "We can refund the duplicate charge within 30 days.",
+        "source_ids": [document["id"]],
+    }
+    ticket = create_ticket(client, headers).json()
+    response = client.post(f"{TICKET_URL}/{ticket['id']}/triage", headers=headers)
+    assert response.status_code == 200
+    return response.json()
+
+
+def events_for(client, headers, ticket_id):
+    return client.get(f"{TICKET_URL}/{ticket_id}/events", headers=headers).json()
+
+
 def test_create_ticket_starts_new_and_untriaged(client, auth_headers):
     response = create_ticket(client, auth_headers)
     assert response.status_code == 201
@@ -184,4 +208,111 @@ def test_deleting_ticket_cascades_audit_events(client, auth_headers, db_session)
         == 204
     )
     assert db_session.query(models.AuditEvent).count() == 0
+
+
+def test_edit_draft_updates_text_and_flags_it(client, auth_headers, fake_ai):
+    ticket = triaged_ticket(client, auth_headers, fake_ai)
+    new_text = "We can refund the duplicate charge today. Sorry about that."
+
+    response = client.patch(
+        f"{TICKET_URL}/{ticket['id']}/draft",
+        headers=auth_headers,
+        json={"draft_reply": new_text},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["draft_reply"] == new_text
+    assert body["draft_edited"] is True
+    assert body["status"] == "awaiting_review"
+    actions = [event["action"] for event in events_for(client, auth_headers, ticket["id"])]
+    assert actions == ["draft_edited", "triaged", "created"]
+
+
+def test_edit_draft_without_a_draft_is_a_conflict(client, auth_headers):
+    ticket = create_ticket(client, auth_headers).json()
+
+    response = client.patch(
+        f"{TICKET_URL}/{ticket['id']}/draft",
+        headers=auth_headers,
+        json={"draft_reply": "Trying to edit nothing."},
+    )
+
+    assert response.status_code == 409
+
+
+def test_edit_draft_after_approval_is_a_conflict(client, auth_headers, fake_ai):
+    ticket = triaged_ticket(client, auth_headers, fake_ai)
+    assert client.post(
+        f"{TICKET_URL}/{ticket['id']}/approve", headers=auth_headers
+    ).status_code == 200
+
+    response = client.patch(
+        f"{TICKET_URL}/{ticket['id']}/draft",
+        headers=auth_headers,
+        json={"draft_reply": "Too late to change this."},
+    )
+
+    assert response.status_code == 409
+
+
+def test_edit_draft_on_another_users_ticket_is_missing(
+    client, auth_headers, other_headers, fake_ai
+):
+    ticket = triaged_ticket(client, auth_headers, fake_ai)
+
+    response = client.patch(
+        f"{TICKET_URL}/{ticket['id']}/draft",
+        headers=other_headers,
+        json={"draft_reply": "Not mine to edit."},
+    )
+
+    assert response.status_code == 404
+
+
+def test_edit_draft_rejects_blank_text(client, auth_headers, fake_ai):
+    ticket = triaged_ticket(client, auth_headers, fake_ai)
+
+    response = client.patch(
+        f"{TICKET_URL}/{ticket['id']}/draft",
+        headers=auth_headers,
+        json={"draft_reply": "   "},
+    )
+
+    assert response.status_code == 422
+
+
+def test_edit_draft_with_same_text_is_a_noop(client, auth_headers, fake_ai):
+    ticket = triaged_ticket(client, auth_headers, fake_ai)
+
+    response = client.patch(
+        f"{TICKET_URL}/{ticket['id']}/draft",
+        headers=auth_headers,
+        json={"draft_reply": ticket["draft_reply"]},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["draft_edited"] is False
+    actions = [event["action"] for event in events_for(client, auth_headers, ticket["id"])]
+    assert actions == ["triaged", "created"]
+
+
+def test_regenerating_a_draft_clears_the_edited_flag(client, auth_headers, fake_ai):
+    ticket = triaged_ticket(client, auth_headers, fake_ai)
+    assert client.patch(
+        f"{TICKET_URL}/{ticket['id']}/draft",
+        headers=auth_headers,
+        json={"draft_reply": "Hand-edited text."},
+    ).json()["draft_edited"] is True
+
+    response = client.post(f"{TICKET_URL}/{ticket['id']}/triage", headers=auth_headers)
+
+    assert response.status_code == 200
+    assert response.json()["draft_edited"] is False
+
+
+def test_oversized_message_is_rejected(client, auth_headers):
+    response = create_ticket(client, auth_headers, body="x" * 20_001)
+    assert response.status_code == 422
+
 

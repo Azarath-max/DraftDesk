@@ -63,6 +63,12 @@ def can_approve(current: TicketStatus, draft_reply: str | None) -> bool:
     return current == TicketStatus.AWAITING_REVIEW and has_draft
 
 
+def can_edit_draft(current: TicketStatus, draft_reply: str | None) -> bool:
+    """Editing is the human half of the loop, so it stops at approval."""
+    has_draft = bool(draft_reply and draft_reply.strip())
+    return current == TicketStatus.AWAITING_REVIEW and has_draft
+
+
 def can_reject(current: TicketStatus) -> bool:
     """Reject sends a draft back for revision, not into the customer's inbox."""
     return current == TicketStatus.AWAITING_REVIEW

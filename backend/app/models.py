@@ -4,12 +4,15 @@ from enum import StrEnum
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     JSON,
+    Boolean,
     DateTime,
     Enum,
     ForeignKey,
+    Index,
     String,
     Text,
     UniqueConstraint,
+    false,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -33,6 +36,7 @@ class TicketStatus(StrEnum):
 class AuditAction(StrEnum):
     CREATED = "created"
     TRIAGED = "triaged"
+    DRAFT_EDITED = "draft_edited"
     STATUS_CHANGED = "status_changed"
     APPROVED = "approved"
     REJECTED = "rejected"
@@ -75,6 +79,8 @@ class Ticket(Base):
         UniqueConstraint(
             "owner_id", "external_id", name="uq_tickets_owner_external_id"
         ),
+        # The inbox and dashboard always filter by owner, often by status too.
+        Index("ix_tickets_owner_status", "owner_id", "status"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -108,6 +114,10 @@ class Ticket(Base):
     category: Mapped[str | None] = mapped_column(String(50), nullable=True)
     sentiment: Mapped[str | None] = mapped_column(String(20), nullable=True)
     draft_reply: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # True when a human changed the AI draft before approving it.
+    draft_edited: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false(), nullable=False
+    )
     source_ids: Mapped[list[int] | None] = mapped_column(JSON, nullable=True)
     # Set only by the inbound webhook; copies the provider's message id.
     external_id: Mapped[str | None] = mapped_column(String(200), nullable=True)

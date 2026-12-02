@@ -51,6 +51,11 @@ def test_dashboard_is_empty_for_new_user(client, auth_headers):
     assert body["overdue"] == 0
     assert body["at_risk"] == 0
     assert body["queue"] == []
+    assert body["approval_quality"] == {
+        "approved": 0,
+        "edited": 0,
+        "unedited_percent": None,
+    }
 
 
 def test_dashboard_counts_statuses(client, auth_headers):
@@ -136,3 +141,28 @@ def test_dashboard_is_owner_scoped(
 
 def test_dashboard_requires_auth(client):
     assert client.get(DASHBOARD_URL).status_code == 401
+
+
+def test_dashboard_tracks_draft_acceptance(client, auth_headers, fake_ai):
+    original = ready_ticket(client, auth_headers, fake_ai)
+    edited = ready_ticket(client, auth_headers, fake_ai)
+
+    assert client.patch(
+        f"{TICKET_URL}/{edited['id']}/draft",
+        headers=auth_headers,
+        json={"draft_reply": "A human reworded this before approving."},
+    ).status_code == 200
+
+    assert client.post(
+        f"{TICKET_URL}/{original['id']}/approve", headers=auth_headers
+    ).status_code == 200
+    assert client.post(
+        f"{TICKET_URL}/{edited['id']}/approve", headers=auth_headers
+    ).status_code == 200
+
+    body = client.get(DASHBOARD_URL, headers=auth_headers).json()
+    assert body["approval_quality"] == {
+        "approved": 2,
+        "edited": 1,
+        "unedited_percent": 50,
+    }

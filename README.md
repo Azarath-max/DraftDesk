@@ -141,7 +141,7 @@ No message is ever sent automatically — approval means a human accepted the dr
 ### Dashboard (protected)
 | Method | Path | Description |
 | --- | --- | --- |
-| GET | `/api/v1/dashboard` | Queue counts, SLA states, and the five nearest deadlines |
+| GET | `/api/v1/dashboard` | Queue counts, SLA states, draft acceptance, and the five nearest deadlines |
 
 ### Tickets (all protected)
 | Method | Path | Description |
@@ -152,6 +152,7 @@ No message is ever sent automatically — approval means a human accepted the dr
 | PATCH | `/api/v1/tickets/{id}` | Change status through allowed transitions |
 | DELETE | `/api/v1/tickets/{id}` | Delete ticket |
 | POST | `/api/v1/tickets/{id}/triage` | Retrieve KB context, draft reply, set `awaiting_review` |
+| PATCH | `/api/v1/tickets/{id}/draft` | Human edits the draft before approval (audited as `draft_edited`) |
 | POST | `/api/v1/tickets/{id}/approve` | Human approves a draft (`awaiting_review` → `approved`) |
 | POST | `/api/v1/tickets/{id}/reject` | Human returns a draft for revision (`awaiting_review` → `rejected`) |
 | GET | `/api/v1/tickets/{id}/events` | Audit trail for a ticket |
@@ -181,6 +182,9 @@ No message is ever sent automatically — approval means a human accepted the dr
 - Approval sets status to `approved`, not `sent`: no email provider is connected yet, so the app never claims a message left the building.
 - Inbound messages are not trusted by default: `/api/v1/inbound` requires the shared secret, and the unique `(owner_id, external_id)` pair makes provider retries idempotent (the second POST returns the existing ticket with **200** instead of creating a duplicate).
 - The frontend shows only legal actions: Approve/Reject while awaiting review, Regenerate after rejection, and read-only state once approved/sent/resolved.
+- A human can fix the AI draft (`PATCH /tickets/{id}/draft`) only while it is `awaiting_review`. The edit sets `draft_edited`, appends a `draft_edited` audit row, and is cleared by the next triage/regeneration. The audit detail deliberately omits the draft text because it can contain customer PII.
+- The dashboard's `approval_quality` block reports how many approved drafts shipped unedited (`unedited_percent`). That is the honest measure of whether the AI is actually useful, not raw draft counts.
+- Every request gets an `X-Request-ID` (client-supplied only if it matches `[A-Za-z0-9_-]{1,64}`, otherwise generated) and one access-log line with method, path, status, duration, and id. Unhandled errors log with the same id, so a user-reported failure is findable without a tracing stack.
 - AI actions are always drafts requiring human approval — this is the core product rule.
 - The review SLA is pure policy in `app/sla.py`: targets are urgent 1h, high 4h, medium 24h, low 72h; untriaged tickets use 24h. At risk means the last 25% of the window.
 - The SLA clock starts at ticket creation and stops at human approval. Approved/sent/resolved tickets do not appear in the open queue; a late approval is recorded as breached, not hidden.

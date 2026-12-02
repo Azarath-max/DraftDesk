@@ -50,6 +50,12 @@ def get_dashboard(
         if ticket.approved_at and as_utc(ticket.approved_at) >= start_of_today
     )
 
+    approved = [ticket for ticket in tickets if ticket.approved_at is not None]
+    edited = sum(1 for ticket in approved if ticket.draft_edited)
+    unedited_percent = (
+        round(100 * (len(approved) - edited) / len(approved)) if approved else None
+    )
+
     return schemas.DashboardRead(
         total_tickets=len(tickets),
         status_counts=status_counts,
@@ -57,6 +63,11 @@ def get_dashboard(
         overdue=sum(1 for _, state, _ in open_items if state == schemas.SLAState.BREACHED),
         at_risk=sum(1 for _, state, _ in open_items if state == schemas.SLAState.AT_RISK),
         approved_today=approved_today,
+        approval_quality=schemas.ApprovalQuality(
+            approved=len(approved),
+            edited=edited,
+            unedited_percent=unedited_percent,
+        ),
         queue=[
             schemas.DashboardTicket(
                 id=ticket.id,

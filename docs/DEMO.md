@@ -58,6 +58,14 @@ asking the model.
 agent" to the activity feed. **Reject** requires a reason and sends the ticket back for another
 draft. Nothing is sent automatically: no email provider is connected.
 
+Before approving, an agent can **Edit** the draft in place. Saving appends a `draft_edited` audit
+row and marks the ticket `Edited`; this is how you measure the number that matters — the share of
+drafts that ship unedited. The audit detail intentionally omits the draft text, because it can
+contain customer PII. Regenerating the draft clears the edited flag.
+
+The dashboard's **Draft acceptance** card reports that share (`unedited_percent`) so you can tell
+whether Gemini is actually saving time or just producing text a human rewrites anyway.
+
 ## 6. The dashboard
 
 ![Dashboard](demo/07-dashboard.png)

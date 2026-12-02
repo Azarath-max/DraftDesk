@@ -38,7 +38,7 @@ class Token(BaseModel):
 class TicketCreate(BaseModel):
     customer_email: EmailStr
     subject: str = Field(min_length=1, max_length=200)
-    body: str = Field(min_length=1)
+    body: str = Field(min_length=1, max_length=20000)
 
 
 class InboundMessage(BaseModel):
@@ -48,11 +48,25 @@ class InboundMessage(BaseModel):
     external_id: str = Field(min_length=1, max_length=200)
     customer_email: EmailStr
     subject: str = Field(min_length=1, max_length=200)
-    body: str = Field(min_length=1)
+    body: str = Field(min_length=1, max_length=20000)
 
 
 class TicketStatusUpdate(BaseModel):
     status: TicketStatus
+
+
+class DraftEdit(BaseModel):
+    """A human correcting the AI draft before it is approved."""
+
+    draft_reply: str = Field(min_length=1, max_length=8000)
+
+    @field_validator("draft_reply")
+    @classmethod
+    def not_blank(cls, value: str) -> str:
+        text = value.strip()
+        if not text:
+            raise ValueError("draft_reply must not be blank")
+        return text
 
 
 class RejectRequest(BaseModel):
@@ -69,6 +83,7 @@ class TicketRead(BaseModel):
     category: str | None = None
     sentiment: str | None = None
     draft_reply: str | None = None
+    draft_edited: bool = False
     source_ids: list[int] | None = None
     external_id: str | None = None
     created_at: datetime
@@ -106,6 +121,14 @@ class DashboardTicket(BaseModel):
     minutes_left: int | None = None
 
 
+class ApprovalQuality(BaseModel):
+    """How often a human approves the AI draft without changing it."""
+
+    approved: int
+    edited: int
+    unedited_percent: int | None = None
+
+
 class DashboardRead(BaseModel):
     total_tickets: int
     status_counts: dict[str, int]
@@ -113,6 +136,7 @@ class DashboardRead(BaseModel):
     overdue: int
     at_risk: int
     approved_today: int
+    approval_quality: ApprovalQuality
     queue: list[DashboardTicket]
 
 
@@ -122,7 +146,7 @@ class TriageOutput(BaseModel):
     priority: Priority
     category: str = Field(min_length=1, max_length=50)
     sentiment: str = Field(min_length=1, max_length=20)
-    draft_reply: str = Field(min_length=1)
+    draft_reply: str = Field(min_length=1, max_length=8000)
     source_ids: list[int]
 
 

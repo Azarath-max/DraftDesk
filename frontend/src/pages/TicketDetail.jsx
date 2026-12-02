@@ -12,9 +12,16 @@ import {
 const actionLabels = {
   created: 'Opened',
   triaged: 'Drafted',
+  draft_edited: 'Draft edited',
   approved: 'Approved',
   rejected: 'Rejected',
   status_changed: 'Status changed',
+}
+
+function draftTagLabel(status) {
+  if (status === 'approved') return 'Approved · unsent'
+  if (status === 'rejected') return 'Rejected'
+  return 'Unsent'
 }
 
 function formatTime(value) {
@@ -35,6 +42,8 @@ export default function TicketDetail() {
   const [busy, setBusy] = useState(false)
   const [showReject, setShowReject] = useState(false)
   const [reason, setReason] = useState('')
+  const [editingDraft, setEditingDraft] = useState(false)
+  const [draftText, setDraftText] = useState('')
 
   async function load() {
     try {
@@ -53,6 +62,7 @@ export default function TicketDetail() {
   }
 
   useEffect(() => {
+    setEditingDraft(false)
     load()
   }, [id])
 
@@ -64,11 +74,18 @@ export default function TicketDetail() {
       setShowReject(false)
       setReason('')
       await load()
+      return true
     } catch (err) {
       setError(err.message)
+      return false
     } finally {
       setBusy(false)
     }
+  }
+
+  async function saveDraft() {
+    const saved = await runAction(() => api.editDraft(id, draftText.trim()))
+    if (saved) setEditingDraft(false)
   }
 
   if (!ticket) {
@@ -179,13 +196,70 @@ export default function TicketDetail() {
           <section className="ds-card ds-card-pad">
             <div className="flex items-center justify-between gap-3">
               <p className="ds-section-title">Draft reply</p>
-              {ticket.draft_reply && <span className="ds-tag ds-tag-awaiting">Unsent</span>}
+              <div className="flex items-center gap-2">
+                {ticket.draft_edited && (
+                  <span className="ds-tag ds-tag-triaged">Edited</span>
+                )}
+                {ticket.draft_reply && (
+                  <span className="ds-tag ds-tag-awaiting">
+                    {draftTagLabel(ticket.status)}
+                  </span>
+                )}
+                {inReview && !editingDraft && (
+                  <button
+                    onClick={() => {
+                      setDraftText(ticket.draft_reply)
+                      setEditingDraft(true)
+                    }}
+                    disabled={busy}
+                    className="ds-btn-quiet"
+                  >
+                    Edit
+                  </button>
+                )}
+              </div>
             </div>
             {ticket.draft_reply ? (
               <>
-                <p className="mt-3 whitespace-pre-wrap text-[13px] leading-6 text-ink">
-                  {ticket.draft_reply}
-                </p>
+                {editingDraft ? (
+                  <div className="mt-3">
+                    <textarea
+                      value={draftText}
+                      onChange={(event) => setDraftText(event.target.value)}
+                      rows={8}
+                      maxLength={8000}
+                      className="ds-textarea"
+                    />
+                    <div className="mt-2 flex items-center gap-2">
+                      <button
+                        onClick={saveDraft}
+                        disabled={
+                          busy ||
+                          !draftText.trim() ||
+                          draftText.trim() === ticket.draft_reply
+                        }
+                        className="ds-btn-primary"
+                      >
+                        {busy ? 'Saving…' : 'Save draft'}
+                      </button>
+                      <button
+                        onClick={() => setEditingDraft(false)}
+                        disabled={busy}
+                        className="ds-btn-quiet"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                    <p className="mt-2 text-[10px] text-faint">
+                      Saving records “Draft edited” in the audit trail. Nothing is
+                      sent.
+                    </p>
+                  </div>
+                ) : (
+                  <p className="mt-3 whitespace-pre-wrap text-[13px] leading-6 text-ink">
+                    {ticket.draft_reply}
+                  </p>
+                )}
                 <div className="ds-note mt-4">
                   <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
                     Cited sources

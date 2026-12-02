@@ -86,6 +86,22 @@ export default function Dashboard() {
           </div>
 
           <div className="ds-card ds-card-pad mt-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="ds-section-title">Draft acceptance</p>
+              <p className="mt-2 text-[11px] text-muted">
+                {data.approval_quality.approved === 0
+                  ? 'No approvals yet.'
+                  : `${data.approval_quality.unedited_percent}% of approved drafts shipped without edits · ${data.approval_quality.edited} edited of ${data.approval_quality.approved} approved.`}
+              </p>
+            </div>
+            <p className="ds-metric-value">
+              {data.approval_quality.unedited_percent == null
+                ? '—'
+                : `${data.approval_quality.unedited_percent}%`}
+            </p>
+          </div>
+
+          <div className="ds-card ds-card-pad mt-4 flex flex-wrap items-center justify-between gap-3">
             <p className="ds-section-title">Review SLA</p>
             <p className="text-[11px] text-muted">
               Urgent 1h · High 4h · Medium 24h · Low 72h · Untriaged 24h. No

@@ -87,6 +87,11 @@ export const api = {
   ticket: (id) => request(`/tickets/${id}`),
   events: (id) => request(`/tickets/${id}/events`),
   triage: (id) => request(`/tickets/${id}/triage`, { method: 'POST' }),
+  editDraft: (id, draftReply) =>
+    request(`/tickets/${id}/draft`, {
+      method: 'PATCH',
+      body: JSON.stringify({ draft_reply: draftReply }),
+    }),
   approve: (id) => request(`/tickets/${id}/approve`, { method: 'POST' }),
   reject: (id, reason) =>
     request(`/tickets/${id}/reject`, {
