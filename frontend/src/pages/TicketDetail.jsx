@@ -18,6 +18,15 @@ const actionLabels = {
   status_changed: 'Status changed',
 }
 
+const actionColors = {
+  created: "#e3f2fd",        // subtle blue
+  triaged: "#e8f5e9",        // subtle green
+  draft_edited: "#fff3e0",   // subtle orange
+  approved: "#e0f7fa",       // subtle cyan
+  rejected: "#ffebee",       // subtle red
+  status_changed: "#f3e5f5", // subtle purple
+}
+
 function draftTagLabel(status) {
   if (status === 'approved') return 'Approved · unsent'
   if (status === 'rejected') return 'Rejected'
@@ -310,7 +319,7 @@ export default function TicketDetail() {
             <ol className="mt-3 space-y-3">
               {events.map((event) => (
                 <li key={event.id} className="flex gap-2.5">
-                  <span className="mt-[6px] h-[6px] w-[6px] shrink-0 rounded-full bg-[#c9c5bc]" />
+                  <span className="mt-[6px] h-[6px] w-[6px] shrink-0 rounded-full" style={{ backgroundColor: actionColors[event.action] || '#c9c5bc' }} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-3">
                       <span className="text-[12px] font-medium text-ink">
