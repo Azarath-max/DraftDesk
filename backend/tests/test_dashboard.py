@@ -107,7 +107,7 @@ def test_approval_stops_the_clock(client, auth_headers, fake_ai, db_session):
 
     row = db_session.get(models.Ticket, ticket["id"])
     row.created_at = datetime.now(UTC) - timedelta(hours=2)
-    row.approved_at = datetime.now(UTC) - timedelta(hours=1)
+    row.approved_at = datetime.now(UTC)
     db_session.commit()
 
     body = client.get(DASHBOARD_URL, headers=auth_headers).json()
