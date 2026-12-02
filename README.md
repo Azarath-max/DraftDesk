@@ -114,7 +114,7 @@ End-to-end flow to demo the core product rule: **AI drafts, human decides.**
 1. Start the stack: `docker compose up -d db`, backend venv + `alembic upgrade head` + `uvicorn`, frontend `npm run dev`.
 2. Register an account, add a knowledge document (e.g. refund policy).
 3. Open **Simulate inbound** on the Inbox page, paste `INBOUND_WEBHOOK_SECRET`, and deliver a fake customer email — it lands in the inbox as `new`. Then run triage → Gemini drafts with citations → status `awaiting_review`.
-4. Approve or reject from the ticket detail; audit trail records the human action.
+4. Optionally **Edit** the draft, then approve or reject from the ticket detail; audit trail records the human action (including `draft_edited`).
 5. Watch the dashboard: SLA states, deadlines, at-risk flags.
 
 Live demo once Render + Vercel are up: same steps against the deployed URLs (`VITE_API_URL` → Render API, backend `CORS_ORIGINS` → Vercel frontend).
