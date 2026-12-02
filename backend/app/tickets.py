@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from . import models, schemas
 from .ai import AIServiceError, GeminiClient, build_triage_prompt, get_gemini_client
 from .db import get_db
-from .deps import get_current_user
+from .deps import get_current_user, get_current_admin
 from .routing import (
     can_approve,
     can_edit_draft,
@@ -323,3 +323,76 @@ def triage_ticket(
     db.commit()
     db.refresh(ticket)
     return ticket
+
+
+@router.get("/{user_id}/performance", response_model=schemas.Paginated[schemas.TicketRead])
+def user_performance(
+    user_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    """Get performance stats for a user.
+    Admin can see any user's stats; regular users can only see own.
+    Returns ticket counts and audit event breakdowns.
+    """
+    from .models import AuditEvent, AuditAction
+    
+    # Admin check: any user's stats, or own stats only
+    if not current_user.is_admin and current_user.id != user_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin privileges required to view other users' performance",
+        )
+    
+    # Count tickets owned by this user
+    from sqlalchemy import select
+    tickets = db.scalars(
+        select(models.Ticket).where(models.Ticket.owner_id == user_id)
+    ).all()
+    total_tickets = len(tickets)
+    
+    # Count audit events by action type
+    from sqlalchemy import func
+    event_rows = db.scalars(
+        select(models.AuditEvent.action, func.count(AuditEvent.id))
+        .where(models.AuditEvent.actor_id == user_id)
+        .group_by(models.AuditEvent.action)
+    ).all()
+    
+    by_action = {}
+    for action, count in event_rows:
+        by_action[action.value] = count
+    
+    # Count tickets by status
+    status_rows = db.scalars(
+        select(models.Ticket.status, func.count(models.Ticket.id))
+        .where(models.Ticket.owner_id == user_id)
+        .group_by(models.Ticket.status)
+    ).all()
+    by_status = {row[0].value: row[1] for row in status_rows}
+    
+    # Return as a paginated response with stats embedded
+    item = schemas.TicketRead(
+        id=user_id,
+        owner_id=user_id,
+        customer_email='',
+        subject='Performance Stats',
+        body='',
+        status=models.TicketStatus.NEW,
+        priority=None,
+        category=None,
+        sentiment=None,
+        draft_reply=None,
+        draft_edited=False,
+        source_ids=None,
+        external_id=None,
+        created_at=None,
+        updated_at=None,
+        approved_at=None,
+        total_tickets=total_tickets,
+        by_action=by_action,
+        by_status=by_status,
+    )
+    
+    return schemas.Paginated(items=[item], total=1, skip=0, limit=1)
+
