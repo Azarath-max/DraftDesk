@@ -72,10 +72,13 @@ def test_generate_json_rejects_unparseable_model_text(gemini):
 
 def test_generate_json_wraps_http_errors(gemini):
     def handler(request: httpx.Request) -> httpx.Response:
-        return json_response({"error": "down"}, status_code=503)
+        return json_response(
+            {"error": {"message": "API key not valid. Pass a valid API key."}},
+            status_code=400,
+        )
 
     client = with_transport(gemini, handler)
-    with pytest.raises(ai.AIServiceError, match="request failed"):
+    with pytest.raises(ai.AIServiceError, match="400.*API key not valid"):
         client.generate_json("prompt")
 
 

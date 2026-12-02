@@ -68,10 +68,22 @@ class GeminiClient:
 
     @staticmethod
     def _parse(response: httpx.Response) -> dict[str, object]:
-        try:
-            response.raise_for_status()
-        except httpx.HTTPError as exc:
-            raise AIServiceError(f"Gemini request failed: {exc}") from exc
+        if response.is_error:
+            # Surface the vendor's message (without the request key) so 502s
+            # are actionable from logs instead of just a status code.
+            detail = ""
+            try:
+                payload = response.json()
+                if isinstance(payload, dict):
+                    error = payload.get("error")
+                    if isinstance(error, dict):
+                        detail = str(error.get("message", ""))[:180]
+            except ValueError:
+                detail = ""
+            suffix = f": {detail}" if detail else ""
+            raise AIServiceError(
+                f"Gemini request failed ({response.status_code}){suffix}"
+            )
         try:
             body = response.json()
         except ValueError as exc:
