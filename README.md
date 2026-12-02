@@ -192,7 +192,7 @@ No message is ever sent automatically — approval means a human accepted the dr
 - AI output is validated twice: Pydantic checks the shape, then code checks that cited IDs came from retrieved documents.
 - Gemini never sends anything: it drafts, and code sets status to `awaiting_review`. Explicit crisis language ("fraud", "lawsuit") forces `urgent` regardless of the model's suggestion.
 - Cited knowledge IDs are stored on the ticket (`source_ids`) so the UI can show where a draft came from.
-- CORS defaults to the Vite dev origins; set `CORS_ORIGINS` (comma-separated) in `backend/.env` for production.
+- CORS defaults to the Vite dev origins; set `CORS_ORIGINS` (JSON array string, e.g. `["https://x.vercel.app"]`) in `backend/.env` for production. Plain strings cause a pydantic-settings parse error at startup.
 - Status changes go through a tiny finite-state machine (`routing.py`). E.g. `new → sent` returns **409**, not a silent write.
 - Every meaningful change appends an `audit_events` row in the same transaction, with an actor email snapshot and optional detail (e.g. rejection reason).
 - Approval sets status to `approved`, not `sent`: no email provider is connected yet, so the app never claims a message left the building.

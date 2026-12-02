@@ -26,7 +26,9 @@ sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT"
 | `DATABASE_URL` | Postgres connection string with pgvector (internal) |
 | `SECRET_KEY` | 32+ char random string |
 | `GEMINI_API_KEY` | Google AI Studio key |
-| `CORS_ORIGINS` | Vercel frontend origin, e.g. `https://<your-app>.vercel.app` |
+| `CORS_ORIGINS` | JSON array string with the Vercel frontend origin, e.g. `["https://<your-app>.vercel.app"]` |
+
+> **Format note:** `CORS_ORIGINS` must be a JSON array string (e.g. `["https://x.vercel.app"]`), not a plain comma-separated string — plain strings cause a pydantic-settings parse error at startup.
 
 ## 4. Postgres
 
