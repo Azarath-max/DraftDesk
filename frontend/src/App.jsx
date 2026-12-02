@@ -4,6 +4,7 @@ import { getToken } from './api'
 import Dashboard from './pages/Dashboard'
 import Knowledge from './pages/Knowledge'
 import Login from './pages/Login'
+import Register from './pages/Register'
 import TicketDetail from './pages/TicketDetail'
 import Tickets from './pages/Tickets'
 
@@ -15,6 +16,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
       <Route
         element={
           <Protected>

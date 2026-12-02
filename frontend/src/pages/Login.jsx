@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { api, setToken } from '../api'
 
 export default function Login() {
@@ -69,6 +69,12 @@ export default function Login() {
 
         <p className="ds-note mt-5 text-center">
           Drafts stay in review until an agent approves them.
+        </p>
+        <p className="mt-4 text-center text-[12px] text-muted">
+          New here?{' '}
+          <Link to="/register" className="underline">
+            Create an account
+          </Link>
         </p>
       </form>
     </div>

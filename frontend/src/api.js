@@ -53,6 +53,11 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     }),
+  register: (email, password) =>
+    request('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    }),
   me: () => request('/auth/me'),
   dashboard: () => request('/dashboard'),
   tickets: (params) => request(`/tickets${query(params)}`),
