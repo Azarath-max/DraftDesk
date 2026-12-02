@@ -3,18 +3,6 @@
 **AI drafts. Human decides.**
 A support inbox where Gemini classifies and drafts replies from your knowledge base, but nothing is sent until an agent approves it.
 
-## Status
-
-- [x] Day 1 — backend foundation (FastAPI, SQLAlchemy, Alembic, JWT auth, pytest, Docker Compose)
-- [x] Day 2 — tickets + knowledge base CRUD
-- [x] Day 3 — Gemini triage + drafts with citations
-- [x] Day 4 — React frontend
-- [x] Day 5 — approval flow + audit trail
-- [x] Day 6 — dashboard + review SLA
-- [x] Day 7 — testing depth (98 tests; coverage gate ≥95%)
-- [x] Day 8 — GitHub Actions CI (green on push to `master`)
-- [ ] Day 9 — deploy (prep done; deploy pending Render + Vercel)
-- [ ] Day 10 — polish + demo (prep done; demo pending)
 
 ## Layout
 
