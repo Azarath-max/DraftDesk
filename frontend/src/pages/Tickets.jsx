@@ -56,6 +56,9 @@ export default function Tickets() {
               </option>
             ))}
           </select>
+          <Link to="/simulate" className="ds-btn-secondary">
+            Simulate inbound
+          </Link>
           <button
             onClick={() => setReload((value) => value + 1)}
             className="ds-btn-secondary"

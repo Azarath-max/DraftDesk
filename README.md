@@ -113,7 +113,7 @@ End-to-end flow to demo the core product rule: **AI drafts, human decides.**
 
 1. Start the stack: `docker compose up -d db`, backend venv + `alembic upgrade head` + `uvicorn`, frontend `npm run dev`.
 2. Register an account, add a knowledge document (e.g. refund policy).
-3. Create a ticket, run triage → Gemini drafts with citations → status `awaiting_review`.
+3. Open **Simulate inbound** on the Inbox page, paste `INBOUND_WEBHOOK_SECRET`, and deliver a fake customer email — it lands in the inbox as `new`. Then run triage → Gemini drafts with citations → status `awaiting_review`.
 4. Approve or reject from the ticket detail; audit trail records the human action.
 5. Watch the dashboard: SLA states, deadlines, at-risk flags.
 
@@ -130,6 +130,11 @@ No message is ever sent automatically — approval means a human accepted the dr
 | POST | `/api/v1/auth/register` | Create account |
 | POST | `/api/v1/auth/login` | Get bearer token |
 | GET | `/api/v1/auth/me` | Current user (protected) |
+
+### Inbound webhook (public, shared secret)
+| Method | Path | Description |
+| --- | --- | --- |
+| POST | `/api/v1/inbound` | Accept a customer message from a trusted channel; header `X-Inbound-Secret` must match `INBOUND_WEBHOOK_SECRET`. `external_id` dedupes retries. |
 
 ### Dashboard (protected)
 | Method | Path | Description |
@@ -172,6 +177,7 @@ No message is ever sent automatically — approval means a human accepted the dr
 - Status changes go through a tiny finite-state machine (`routing.py`). E.g. `new → sent` returns **409**, not a silent write.
 - Every meaningful change appends an `audit_events` row in the same transaction, with an actor email snapshot and optional detail (e.g. rejection reason).
 - Approval sets status to `approved`, not `sent`: no email provider is connected yet, so the app never claims a message left the building.
+- Inbound messages are not trusted by default: `/api/v1/inbound` requires the shared secret, and the unique `(owner_id, external_id)` pair makes provider retries idempotent (the second POST returns the existing ticket with **200** instead of creating a duplicate).
 - The frontend shows only legal actions: Approve/Reject while awaiting review, Regenerate after rejection, and read-only state once approved/sent/resolved.
 - AI actions are always drafts requiring human approval — this is the core product rule.
 - The review SLA is pure policy in `app/sla.py`: targets are urgent 1h, high 4h, medium 24h, low 72h; untriaged tickets use 24h. At risk means the last 25% of the window.

@@ -41,6 +41,16 @@ class TicketCreate(BaseModel):
     body: str = Field(min_length=1)
 
 
+class InboundMessage(BaseModel):
+    """A message pushed by a trusted channel adapter (email, chat, helpdesk)."""
+
+    owner_email: EmailStr
+    external_id: str = Field(min_length=1, max_length=200)
+    customer_email: EmailStr
+    subject: str = Field(min_length=1, max_length=200)
+    body: str = Field(min_length=1)
+
+
 class TicketStatusUpdate(BaseModel):
     status: TicketStatus
 
@@ -60,6 +70,7 @@ class TicketRead(BaseModel):
     sentiment: str | None = None
     draft_reply: str | None = None
     source_ids: list[int] | None = None
+    external_id: str | None = None
     created_at: datetime
     updated_at: datetime
     approved_at: datetime | None = None

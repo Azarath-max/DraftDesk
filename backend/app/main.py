@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .auth import router as auth_router
 from .config import get_settings
 from .dashboard import router as dashboard_router
+from .inbound import router as inbound_router
 from .knowledge import router as knowledge_router
 from .tickets import router as tickets_router
 
@@ -25,6 +26,7 @@ def health() -> dict[str, str]:
 
 
 app.include_router(auth_router)
+app.include_router(inbound_router)
 app.include_router(dashboard_router)
 app.include_router(tickets_router)
 app.include_router(knowledge_router)

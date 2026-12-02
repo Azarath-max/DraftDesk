@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-3.1-flash-lite"
     gemini_embedding_model: str = "gemini-embedding-001"
     embedding_dimensions: int = 768
+    # Shared secret for POST /api/v1/inbound. Empty disables the endpoint.
+    inbound_webhook_secret: str = ""
     cors_origins: list[str] = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",

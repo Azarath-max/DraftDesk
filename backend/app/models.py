@@ -2,7 +2,16 @@ from datetime import datetime
 from enum import StrEnum
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import JSON, DateTime, Enum, ForeignKey, String, Text, func
+from sqlalchemy import (
+    JSON,
+    DateTime,
+    Enum,
+    ForeignKey,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .config import get_settings
@@ -61,6 +70,12 @@ class User(Base):
 
 class Ticket(Base):
     __tablename__ = "tickets"
+    __table_args__ = (
+        # A provider message id is unique per inbox, so webhook retries dedupe.
+        UniqueConstraint(
+            "owner_id", "external_id", name="uq_tickets_owner_external_id"
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     owner_id: Mapped[int] = mapped_column(
@@ -94,6 +109,8 @@ class Ticket(Base):
     sentiment: Mapped[str | None] = mapped_column(String(20), nullable=True)
     draft_reply: Mapped[str | None] = mapped_column(Text, nullable=True)
     source_ids: Mapped[list[int] | None] = mapped_column(JSON, nullable=True)
+    # Set only by the inbound webhook; copies the provider's message id.
+    external_id: Mapped[str | None] = mapped_column(String(200), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

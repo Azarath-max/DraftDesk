@@ -47,6 +47,29 @@ function query(params = {}) {
   return search ? `?${search}` : ''
 }
 
+// Public webhook: authenticated by a shared secret, not the user's JWT.
+// Deliberately does not redirect on 401 — a 401 here means a bad secret.
+export async function sendInbound(payload, secret) {
+  const response = await fetch(`${BASE}/inbound`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Inbound-Secret': secret,
+    },
+    body: JSON.stringify(payload),
+  })
+  if (!response.ok) {
+    let detail = response.statusText
+    try {
+      detail = (await response.json()).detail || detail
+    } catch {
+      // Keep the status text when the body is not JSON.
+    }
+    throw new Error(typeof detail === 'string' ? detail : JSON.stringify(detail))
+  }
+  return response.json()
+}
+
 export const api = {
   login: (email, password) =>
     request('/auth/login', {
