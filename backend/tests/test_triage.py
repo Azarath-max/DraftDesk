@@ -32,8 +32,10 @@ def model_response(priority="high", source_ids=None):
     }
 
 
-def test_triage_drafts_reply_and_waits_for_human(client, auth_headers, fake_ai):
-    doc = create_doc(client, auth_headers).json()
+def test_triage_drafts_reply_and_waits_for_human(
+    client, auth_headers, admin_headers, fake_ai
+):
+    doc = create_doc(client, admin_headers).json()
     fake_ai.response = model_response(source_ids=[doc["id"]])
     ticket = create_ticket(client, auth_headers).json()
 
@@ -48,8 +50,8 @@ def test_triage_drafts_reply_and_waits_for_human(client, auth_headers, fake_ai):
     assert body["source_ids"] == [doc["id"]]
 
 
-def test_invented_citations_are_rejected(client, auth_headers, fake_ai):
-    create_doc(client, auth_headers)
+def test_invented_citations_are_rejected(client, auth_headers, admin_headers, fake_ai):
+    create_doc(client, admin_headers)
     fake_ai.response = model_response(source_ids=[999])
     ticket = create_ticket(client, auth_headers).json()
 
@@ -58,8 +60,10 @@ def test_invented_citations_are_rejected(client, auth_headers, fake_ai):
     assert "unknown sources" in response.json()["detail"]
 
 
-def test_citation_is_required_when_knowledge_exists(client, auth_headers, fake_ai):
-    create_doc(client, auth_headers)
+def test_citation_is_required_when_knowledge_exists(
+    client, auth_headers, admin_headers, fake_ai
+):
+    create_doc(client, admin_headers)
     fake_ai.response = model_response(source_ids=[])
     ticket = create_ticket(client, auth_headers).json()
 
@@ -73,8 +77,10 @@ def test_triage_without_knowledge_needs_no_citations(client, auth_headers, fake_
     assert triage(client, auth_headers, ticket["id"]).status_code == 200
 
 
-def test_deterministic_escalation_wins(client, auth_headers, fake_ai):
-    create_doc(client, auth_headers)
+def test_deterministic_escalation_wins(
+    client, auth_headers, admin_headers, fake_ai
+):
+    create_doc(client, admin_headers)
     doc_id = client.get(KNOWLEDGE_URL, headers=auth_headers).json()["items"][0]["id"]
     fake_ai.response = model_response(priority="low", source_ids=[doc_id])
     ticket = create_ticket(client, auth_headers, body="This is fraud, urgent!").json()
@@ -84,16 +90,20 @@ def test_deterministic_escalation_wins(client, auth_headers, fake_ai):
     assert response.json()["priority"] == "urgent"
 
 
-def test_invalid_model_shape_is_rejected(client, auth_headers, fake_ai):
-    create_doc(client, auth_headers)
+def test_invalid_model_shape_is_rejected(
+    client, auth_headers, admin_headers, fake_ai
+):
+    create_doc(client, admin_headers)
     fake_ai.response = {"priority": "banana", "source_ids": []}
     ticket = create_ticket(client, auth_headers).json()
 
     assert triage(client, auth_headers, ticket["id"]).status_code == 502
 
 
-def test_triage_uses_both_embedding_task_types(client, auth_headers, fake_ai):
-    doc = create_doc(client, auth_headers).json()
+def test_triage_uses_both_embedding_task_types(
+    client, auth_headers, admin_headers, fake_ai
+):
+    doc = create_doc(client, admin_headers).json()
     fake_ai.response = model_response(source_ids=[doc["id"]])
     ticket = create_ticket(client, auth_headers).json()
     assert triage(client, auth_headers, ticket["id"]).status_code == 200

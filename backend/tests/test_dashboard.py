@@ -22,18 +22,18 @@ def set_age(db_session, ticket_id, hours):
     db_session.commit()
 
 
-def ready_ticket(client, headers, fake_ai):
-    client.post(
+def ready_ticket(client, headers, admin_headers, fake_ai):
+    document = client.post(
         "/api/v1/knowledge",
-        headers=headers,
+        headers=admin_headers,
         json={"title": "Refund policy", "content": "Refunds within 30 days."},
-    )
+    ).json()
     fake_ai.response = {
         "priority": "high",
         "category": "billing",
         "sentiment": "negative",
         "draft_reply": "Sorry about the duplicate charge. We'll review it shortly.",
-        "source_ids": [1],
+        "source_ids": [document["id"]],
     }
     ticket = create_ticket(client, headers)
     assert client.post(
@@ -104,8 +104,8 @@ def test_ticket_near_deadline_is_at_risk(client, auth_headers, db_session):
     assert body["queue"][0]["state"] == "at_risk"
 
 
-def test_approval_stops_the_clock(client, auth_headers, fake_ai, db_session):
-    ticket = ready_ticket(client, auth_headers, fake_ai)
+def test_approval_stops_the_clock(client, auth_headers, admin_headers, fake_ai, db_session):
+    ticket = ready_ticket(client, auth_headers, admin_headers, fake_ai)
     assert client.post(
         f"{TICKET_URL}/{ticket['id']}/approve", headers=auth_headers
     ).status_code == 200
@@ -143,9 +143,9 @@ def test_dashboard_requires_auth(client):
     assert client.get(DASHBOARD_URL).status_code == 401
 
 
-def test_dashboard_tracks_draft_acceptance(client, auth_headers, fake_ai):
-    original = ready_ticket(client, auth_headers, fake_ai)
-    edited = ready_ticket(client, auth_headers, fake_ai)
+def test_dashboard_tracks_draft_acceptance(client, auth_headers, admin_headers, fake_ai):
+    original = ready_ticket(client, auth_headers, admin_headers, fake_ai)
+    edited = ready_ticket(client, auth_headers, admin_headers, fake_ai)
 
     assert client.patch(
         f"{TICKET_URL}/{edited['id']}/draft",

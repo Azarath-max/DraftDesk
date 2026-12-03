@@ -37,16 +37,16 @@ def draft_response(source_id):
     }
 
 
-def ready_ticket(client, headers, fake_ai):
-    doc = create_doc(client, headers)
+def ready_ticket(client, headers, admin_headers, fake_ai):
+    doc = create_doc(client, admin_headers)
     fake_ai.response = draft_response(doc["id"])
     ticket = create_ticket(client, headers)
     assert triage(client, headers, ticket["id"]).status_code == 200
     return ticket
 
 
-def test_approve_moves_draft_to_approved(client, auth_headers, fake_ai):
-    ticket = ready_ticket(client, auth_headers, fake_ai)
+def test_approve_moves_draft_to_approved(client, auth_headers, admin_headers, fake_ai):
+    ticket = ready_ticket(client, auth_headers, admin_headers, fake_ai)
 
     response = client.post(
         f"{TICKET_URL}/{ticket['id']}/approve", headers=auth_headers
@@ -87,8 +87,10 @@ def test_approve_requires_an_actual_draft(client, auth_headers):
     assert response.status_code == 409
 
 
-def test_reject_records_reason_and_allows_retry(client, auth_headers, fake_ai):
-    ticket = ready_ticket(client, auth_headers, fake_ai)
+def test_reject_records_reason_and_allows_retry(
+    client, auth_headers, admin_headers, fake_ai
+):
+    ticket = ready_ticket(client, auth_headers, admin_headers, fake_ai)
 
     rejected = client.post(
         f"{TICKET_URL}/{ticket['id']}/reject",
@@ -110,8 +112,10 @@ def test_reject_records_reason_and_allows_retry(client, auth_headers, fake_ai):
     ] == "awaiting_review"
 
 
-def test_approved_ticket_cannot_be_retriaged(client, auth_headers, fake_ai):
-    ticket = ready_ticket(client, auth_headers, fake_ai)
+def test_approved_ticket_cannot_be_retriaged(
+    client, auth_headers, admin_headers, fake_ai
+):
+    ticket = ready_ticket(client, auth_headers, admin_headers, fake_ai)
     assert client.post(
         f"{TICKET_URL}/{ticket['id']}/approve", headers=auth_headers
     ).status_code == 200
@@ -148,9 +152,9 @@ def test_status_patch_is_audited(client, auth_headers):
 
 
 def test_other_user_cannot_approve_reject_or_read_events(
-    client, auth_headers, other_headers, fake_ai
+    client, auth_headers, admin_headers, other_headers, fake_ai
 ):
-    ticket = ready_ticket(client, auth_headers, fake_ai)
+    ticket = ready_ticket(client, auth_headers, admin_headers, fake_ai)
 
     assert client.post(
         f"{TICKET_URL}/{ticket['id']}/approve", headers=other_headers
@@ -165,8 +169,10 @@ def test_other_user_cannot_approve_reject_or_read_events(
     ).status_code == 404
 
 
-def test_reject_without_reason_uses_default_audit_detail(client, auth_headers, fake_ai):
-    ticket = ready_ticket(client, auth_headers, fake_ai)
+def test_reject_without_reason_uses_default_audit_detail(
+    client, auth_headers, admin_headers, fake_ai
+):
+    ticket = ready_ticket(client, auth_headers, admin_headers, fake_ai)
     response = client.post(
         f"{TICKET_URL}/{ticket['id']}/reject", headers=auth_headers, json={}
     )
@@ -178,8 +184,10 @@ def test_reject_without_reason_uses_default_audit_detail(client, auth_headers, f
     assert events[0]["detail"] == "Draft returned for revision"
 
 
-def test_double_approval_is_rejected_without_extra_audit(client, auth_headers, fake_ai):
-    ticket = ready_ticket(client, auth_headers, fake_ai)
+def test_double_approval_is_rejected_without_extra_audit(
+    client, auth_headers, admin_headers, fake_ai
+):
+    ticket = ready_ticket(client, auth_headers, admin_headers, fake_ai)
     assert (
         client.post(
             f"{TICKET_URL}/{ticket['id']}/approve", headers=auth_headers
@@ -198,8 +206,10 @@ def test_double_approval_is_rejected_without_extra_audit(client, auth_headers, f
     assert [event["action"] for event in events] == ["approved", "triaged", "created"]
 
 
-def test_approved_draft_cannot_be_rejected(client, auth_headers, fake_ai):
-    ticket = ready_ticket(client, auth_headers, fake_ai)
+def test_approved_draft_cannot_be_rejected(
+    client, auth_headers, admin_headers, fake_ai
+):
+    ticket = ready_ticket(client, auth_headers, admin_headers, fake_ai)
     assert (
         client.post(
             f"{TICKET_URL}/{ticket['id']}/approve", headers=auth_headers

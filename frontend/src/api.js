@@ -26,13 +26,19 @@ export function isReturning() {
 
 async function request(path, options = {}) {
   const token = getToken()
+  const body = options.body
+  const headers = {
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...options.headers,
+  }
+  // Let the browser set multipart boundaries for file uploads.
+  if (!(body instanceof FormData) && !headers['Content-Type']) {
+    headers['Content-Type'] = 'application/json'
+  }
+
   const response = await fetch(`${BASE}${path}`, {
     ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...options.headers,
-    },
+    headers,
   })
 
   if (response.status === 401) {
@@ -119,5 +125,14 @@ export const api = {
   knowledge: (params) => request(`/knowledge${query(params)}`),
   addKnowledge: (payload) =>
     request('/knowledge', { method: 'POST', body: JSON.stringify(payload) }),
+  importKnowledgeFile: (formData) =>
+    request('/knowledge/import/file', { method: 'POST', body: formData }),
+  importKnowledgeLink: (payload) =>
+    request('/knowledge/import/link', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  approveKnowledge: (id) => request(`/knowledge/${id}/approve`, { method: 'POST' }),
+  rejectKnowledge: (id) => request(`/knowledge/${id}/reject`, { method: 'POST' }),
   deleteKnowledge: (id) => request(`/knowledge/${id}`, { method: 'DELETE' }),
 }

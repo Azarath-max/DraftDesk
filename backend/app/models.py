@@ -49,6 +49,20 @@ class Priority(StrEnum):
     URGENT = "urgent"
 
 
+class KnowledgeStatus(StrEnum):
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+
+
+class KnowledgeSource(StrEnum):
+    MANUAL = "manual"
+    PDF = "pdf"
+    DOCX = "docx"
+    XLSX = "xlsx"
+    LINK = "link"
+
+
 def enum_values(enum_cls: type[StrEnum]) -> list[str]:
     """Store the readable value ('high'), not the member name ('HIGH')."""
     return [member.value for member in enum_cls]
@@ -184,6 +198,29 @@ class KnowledgeDocument(Base):
     title: Mapped[str] = mapped_column(String(200))
     content: Mapped[str] = mapped_column(Text)
     embedding: Mapped[list[float] | None] = mapped_column(Vector(EMBEDDING_DIM), nullable=True)
+    status: Mapped[KnowledgeStatus] = mapped_column(
+        Enum(
+            KnowledgeStatus,
+            name="knowledge_status",
+            native_enum=False,
+            values_callable=enum_values,
+        ),
+        default=KnowledgeStatus.PENDING,
+        server_default=KnowledgeStatus.PENDING.value,
+        index=True,
+    )
+    source_type: Mapped[KnowledgeSource] = mapped_column(
+        Enum(
+            KnowledgeSource,
+            name="knowledge_source",
+            native_enum=False,
+            values_callable=enum_values,
+        ),
+        default=KnowledgeSource.MANUAL,
+        server_default=KnowledgeSource.MANUAL.value,
+    )
+    source_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    source_filename: Mapped[str | None] = mapped_column(String(255), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -192,3 +229,8 @@ class KnowledgeDocument(Base):
     )
 
     owner: Mapped[User] = relationship(back_populates="knowledge_documents")
+
+    @property
+    def owner_email(self) -> str:
+        """Schema convenience: the submitter's email, not another user object."""
+        return self.owner.email

@@ -54,6 +54,16 @@ SQLite cannot do pgvector search, so it is not a viable fallback from Day 3 onwa
 
 `backend/.env` needs `GEMINI_API_KEY` (Google AI Studio). Optional overrides: `GEMINI_MODEL`, `GEMINI_EMBEDDING_MODEL`, `EMBEDDING_DIMENSIONS`. Triage failures return **502** with a readable detail rather than crashing the request.
 
+## Admin appointment (manual)
+
+Admin access is granted manually in the database. There is no admin-management UI/API.
+
+```sql
+UPDATE users SET is_admin = true WHERE email = 'admin@example.com';
+```
+
+Run it against the DraftDesk database (psql, pgAdmin, Render SQL console, etc.). The app reloads the user record on each authenticated request, so the change takes effect on the next request without re-login.
+
 ## Local setup
 
 ```powershell
@@ -160,22 +170,27 @@ No message is ever sent automatically — approval means a human accepted the dr
 ### Knowledge base (all protected)
 | Method | Path | Description |
 | --- | --- | --- |
-| POST | `/api/v1/knowledge` | Add a document |
-| GET | `/api/v1/knowledge` | List with `skip`, `limit`, `q` |
+| POST | `/api/v1/knowledge` | Add a manual document (admin: approved, member: pending) |
+| POST | `/api/v1/knowledge/import/file` | Import `.pdf`, `.docx`, or `.xlsx` as a document |
+| POST | `/api/v1/knowledge/import/link` | Import a public `http(s)` page as a document |
+| GET | `/api/v1/knowledge` | List with `skip`, `limit`, `q`, `status` |
 | GET | `/api/v1/knowledge/{id}` | Document detail |
-| PATCH | `/api/v1/knowledge/{id}` | Edit title/content |
-| DELETE | `/api/v1/knowledge/{id}` | Delete document |
+| PATCH | `/api/v1/knowledge/{id}` | Edit title/content (member edit reopens for review) |
+| POST | `/api/v1/knowledge/{id}/approve` | Admin approves a pending submission |
+| POST | `/api/v1/knowledge/{id}/reject` | Admin rejects a pending submission |
+| DELETE | `/api/v1/knowledge/{id}` | Admin-only delete from the shared source of truth |
 
 ## Design notes
 
 - Passwords are bcrypt-hashed; the hash never leaves the API.
 - JWT is stateless and short-lived (60 min by default); no refresh token yet.
-- Every ticket/document query includes `owner_id`, so another user's record returns 404.
+- Ticket queries include `owner_id`, so another user's ticket returns 404. Knowledge documents are a shared team source of truth: approved docs are visible to all authenticated users, member submissions start `pending` until an admin approves them, member edits to approved docs reopen them for review, and only admins can delete knowledge documents.
 - Lists share one `Paginated[T]` response shape with a `total` count for pagination.
 - Tests use a real Postgres test database because pgvector is required.
 - AI output is validated twice: Pydantic checks the shape, then code checks that cited IDs came from retrieved documents.
 - Gemini never sends anything: it drafts, and code sets status to `awaiting_review`. Explicit crisis language ("fraud", "lawsuit") forces `urgent` regardless of the model's suggestion.
 - Cited knowledge IDs are stored on the ticket (`source_ids`) so the UI can show where a draft came from.
+- Knowledge imports accept `.pdf`, `.docx`, `.xlsx`, and public `http(s)` links. Uploads are capped at 10 MB, link downloads at 2 MB, and extracted text at 50k characters. Link import rejects non-HTTP schemes, credentials, non-standard ports, private/local addresses, and unsafe redirects before fetching.
 - CORS defaults to the Vite dev origins; set `CORS_ORIGINS` (JSON array string, e.g. `["https://x.vercel.app"]`) in `backend/.env` for production. Plain strings cause a pydantic-settings parse error at startup.
 - Status changes go through a tiny finite-state machine (`routing.py`). E.g. `new → sent` returns **409**, not a silent write.
 - Every meaningful change appends an `audit_events` row in the same transaction, with an actor email snapshot and optional detail (e.g. rejection reason).

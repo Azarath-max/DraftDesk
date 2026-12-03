@@ -14,11 +14,11 @@ def create_ticket(client, headers, **overrides):
     return client.post(TICKET_URL, headers=headers, json=payload)
 
 
-def triaged_ticket(client, headers, fake_ai):
+def triaged_ticket(client, headers, admin_headers, fake_ai):
     """A ticket with an AI draft waiting for a human."""
     document = client.post(
         "/api/v1/knowledge",
-        headers=headers,
+        headers=admin_headers,
         json={"title": "Refund policy", "content": "Refunds within 30 days."},
     ).json()
     fake_ai.response = {
@@ -134,10 +134,10 @@ def test_delete_ticket(client, auth_headers):
     assert client.get(f"{TICKET_URL}/{ticket['id']}", headers=auth_headers).status_code == 404
 
 
-def test_filter_by_priority(client, auth_headers, fake_ai):
+def test_filter_by_priority(client, auth_headers, admin_headers, fake_ai):
     document = client.post(
         "/api/v1/knowledge",
-        headers=auth_headers,
+        headers=admin_headers,
         json={"title": "Refund policy", "content": "Refunds within 30 days."},
     ).json()
     fake_ai.response = {
@@ -210,8 +210,8 @@ def test_deleting_ticket_cascades_audit_events(client, auth_headers, db_session)
     assert db_session.query(models.AuditEvent).count() == 0
 
 
-def test_edit_draft_updates_text_and_flags_it(client, auth_headers, fake_ai):
-    ticket = triaged_ticket(client, auth_headers, fake_ai)
+def test_edit_draft_updates_text_and_flags_it(client, auth_headers, admin_headers, fake_ai):
+    ticket = triaged_ticket(client, auth_headers, admin_headers, fake_ai)
     new_text = "We can refund the duplicate charge today. Sorry about that."
 
     response = client.patch(
@@ -241,8 +241,10 @@ def test_edit_draft_without_a_draft_is_a_conflict(client, auth_headers):
     assert response.status_code == 409
 
 
-def test_edit_draft_after_approval_is_a_conflict(client, auth_headers, fake_ai):
-    ticket = triaged_ticket(client, auth_headers, fake_ai)
+def test_edit_draft_after_approval_is_a_conflict(
+    client, auth_headers, admin_headers, fake_ai
+):
+    ticket = triaged_ticket(client, auth_headers, admin_headers, fake_ai)
     assert client.post(
         f"{TICKET_URL}/{ticket['id']}/approve", headers=auth_headers
     ).status_code == 200
@@ -257,9 +259,9 @@ def test_edit_draft_after_approval_is_a_conflict(client, auth_headers, fake_ai):
 
 
 def test_edit_draft_on_another_users_ticket_is_missing(
-    client, auth_headers, other_headers, fake_ai
+    client, auth_headers, admin_headers, other_headers, fake_ai
 ):
-    ticket = triaged_ticket(client, auth_headers, fake_ai)
+    ticket = triaged_ticket(client, auth_headers, admin_headers, fake_ai)
 
     response = client.patch(
         f"{TICKET_URL}/{ticket['id']}/draft",
@@ -270,8 +272,8 @@ def test_edit_draft_on_another_users_ticket_is_missing(
     assert response.status_code == 404
 
 
-def test_edit_draft_rejects_blank_text(client, auth_headers, fake_ai):
-    ticket = triaged_ticket(client, auth_headers, fake_ai)
+def test_edit_draft_rejects_blank_text(client, auth_headers, admin_headers, fake_ai):
+    ticket = triaged_ticket(client, auth_headers, admin_headers, fake_ai)
 
     response = client.patch(
         f"{TICKET_URL}/{ticket['id']}/draft",
@@ -282,8 +284,10 @@ def test_edit_draft_rejects_blank_text(client, auth_headers, fake_ai):
     assert response.status_code == 422
 
 
-def test_edit_draft_with_same_text_is_a_noop(client, auth_headers, fake_ai):
-    ticket = triaged_ticket(client, auth_headers, fake_ai)
+def test_edit_draft_with_same_text_is_a_noop(
+    client, auth_headers, admin_headers, fake_ai
+):
+    ticket = triaged_ticket(client, auth_headers, admin_headers, fake_ai)
 
     response = client.patch(
         f"{TICKET_URL}/{ticket['id']}/draft",
@@ -297,8 +301,10 @@ def test_edit_draft_with_same_text_is_a_noop(client, auth_headers, fake_ai):
     assert actions == ["triaged", "created"]
 
 
-def test_regenerating_a_draft_clears_the_edited_flag(client, auth_headers, fake_ai):
-    ticket = triaged_ticket(client, auth_headers, fake_ai)
+def test_regenerating_a_draft_clears_the_edited_flag(
+    client, auth_headers, admin_headers, fake_ai
+):
+    ticket = triaged_ticket(client, auth_headers, admin_headers, fake_ai)
     assert client.patch(
         f"{TICKET_URL}/{ticket['id']}/draft",
         headers=auth_headers,

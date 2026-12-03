@@ -1,9 +1,15 @@
 from datetime import datetime
 from enum import StrEnum
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, HttpUrl, field_validator
 
-from .models import AuditAction, Priority, TicketStatus
+from .models import (
+    AuditAction,
+    KnowledgeSource,
+    KnowledgeStatus,
+    Priority,
+    TicketStatus,
+)
 
 
 class UserCreate(BaseModel):
@@ -172,10 +178,20 @@ class KnowledgeUpdate(BaseModel):
     content: str | None = Field(default=None, min_length=1)
 
 
+class KnowledgeLinkCreate(BaseModel):
+    url: HttpUrl
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+
+
 class KnowledgeRead(BaseModel):
     id: int
     title: str
     content: str
+    status: KnowledgeStatus
+    source_type: KnowledgeSource
+    source_url: str | None = None
+    source_filename: str | None = None
+    owner_email: EmailStr
     created_at: datetime
     updated_at: datetime
 

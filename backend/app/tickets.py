@@ -336,7 +336,10 @@ def triage_ticket(
         query_vector = ai.embed(message, "RETRIEVAL_QUERY")
         documents = db.scalars(
             select(models.KnowledgeDocument)
-            .where(models.KnowledgeDocument.owner_id == current_user.id)
+            .where(
+                models.KnowledgeDocument.status == models.KnowledgeStatus.APPROVED,
+                models.KnowledgeDocument.embedding.is_not(None),
+            )
             .order_by(models.KnowledgeDocument.embedding.cosine_distance(query_vector))
             .limit(3)
         ).all()

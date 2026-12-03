@@ -2,7 +2,7 @@ import os
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, select, text
 from sqlalchemy.orm import sessionmaker
 
 # Set before importing the app: config.py reads the environment at import time.
@@ -11,6 +11,7 @@ os.environ.setdefault("SECRET_KEY", "test-only-secret-key-32-bytes-minimum")
 from app.ai import get_gemini_client  # noqa: E402
 from app.db import Base, get_db  # noqa: E402
 from app.main import app  # noqa: E402
+from app.models import User  # noqa: E402
 
 # pgvector needs real Postgres; tests use a separate database from dev data.
 TEST_DATABASE_URL = (
@@ -107,3 +108,18 @@ def auth_headers(client):
 @pytest.fixture()
 def other_headers(client):
     return token_headers(client, "other@example.com")
+
+
+def promote_to_admin(db_session, email: str) -> None:
+    """Mirror the documented manual SQL appointment, inside the test session."""
+    user = db_session.scalar(select(User).where(User.email == email))
+    assert user is not None
+    user.is_admin = True
+    db_session.commit()
+
+
+@pytest.fixture()
+def admin_headers(client, db_session):
+    headers = token_headers(client, "admin@example.com")
+    promote_to_admin(db_session, "admin@example.com")
+    return headers
