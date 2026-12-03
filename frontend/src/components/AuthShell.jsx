@@ -26,7 +26,13 @@ export default function AuthShell({ children }) {
         <Brand large />
 
         <div className="relative max-w-[440px]">
-          <p className="ds-eyebrow">Human-in-the-loop support</p>
+          <p className="ds-eyebrow flex items-center gap-2">
+            <span
+              className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent/70 motion-reduce:animate-none"
+              aria-hidden="true"
+            />
+            Human-in-the-loop support
+          </p>
           <h1 className="mt-3 font-serif text-[42px] leading-[1.08] tracking-[-0.03em] text-ink xl:text-[48px]">
             Drafts move fast.
             <br />
@@ -40,7 +46,17 @@ export default function AuthShell({ children }) {
           <div className="mt-9 rounded-md border border-hairline bg-surface/85 p-4 shadow-hair backdrop-blur-sm">
             <div className="flex items-center justify-between gap-3">
               <p className="ds-eyebrow">Draft #4821</p>
-              <span className="ds-tag ds-tag-awaiting">Awaiting review</span>
+              <div className="relative h-[22px] w-[110px]">
+                <span className="ds-tag ds-tag-awaiting ds-draft-pending absolute right-0 top-0">
+                  Awaiting review
+                </span>
+                <span
+                  className="ds-tag ds-tag-approved ds-draft-approved absolute right-0 top-0"
+                  aria-hidden="true"
+                >
+                  Approved
+                </span>
+              </div>
             </div>
             <p className="mt-3 text-[13px] leading-6 text-ink">
               “Refunds are available within 30 days of purchase on enterprise
@@ -49,7 +65,21 @@ export default function AuthShell({ children }) {
             <div className="mt-4 space-y-2 border-t border-hairline pt-3">
               <Step done>Cited B2B Return Policy</Step>
               <Step done>Grounded in your workspace</Step>
-              <Step>Approval by a human agent</Step>
+              <div className="relative">
+                <Step>Approval by a human agent</Step>
+                <div
+                  className="ds-draft-approved absolute inset-0"
+                  aria-hidden="true"
+                >
+                  <Step done>Approved by a human agent</Step>
+                </div>
+              </div>
+            </div>
+            <div
+              className="mt-4 h-1 overflow-hidden rounded-full bg-canvas"
+              aria-hidden="true"
+            >
+              <div className="ds-draft-progress h-full rounded-full bg-ink/80" />
             </div>
           </div>
         </div>
