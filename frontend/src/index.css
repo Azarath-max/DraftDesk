@@ -59,9 +59,9 @@
     animation: ds-mock-status-awaiting 12s steps(1, end) infinite;
   }
 
-  .ds-mock-status-approved {
+  .ds-mock-status-final {
     opacity: 0;
-    animation: ds-mock-status-approved 12s steps(1, end) infinite;
+    animation: ds-mock-status-final 12s steps(1, end) infinite;
   }
 
   .ds-mock-until-1 {
@@ -308,7 +308,7 @@
   }
 }
 
-@keyframes ds-mock-status-approved {
+@keyframes ds-mock-status-final {
   0% {
     opacity: 0;
   }
@@ -397,36 +397,3 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ds-mock-status-drafting,
-  .ds-mock-status-awaiting,
-  .ds-mock-status-approved,
-  .ds-mock-until-1,
-  .ds-mock-until-2,
-  .ds-mock-until-3,
-  .ds-mock-from-1,
-  .ds-mock-from-2,
-  .ds-mock-from-3,
-  .ds-mock-progress {
-    animation: none;
-  }
-
-  .ds-mock-status-drafting,
-  .ds-mock-status-awaiting,
-  .ds-mock-until-1,
-  .ds-mock-until-2,
-  .ds-mock-until-3 {
-    opacity: 0;
-  }
-
-  .ds-mock-status-approved,
-  .ds-mock-from-1,
-  .ds-mock-from-2,
-  .ds-mock-from-3 {
-    opacity: 1;
-  }
-
-  .ds-mock-progress {
-    transform: scaleX(1);
-  }
-}
