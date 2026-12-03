@@ -1,5 +1,7 @@
+import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { clearToken } from '../api'
+import { api, clearToken } from '../api'
+import Brand from './Brand'
 
 const navClass = ({ isActive }) =>
   `inline-flex h-14 items-center border-b text-[12px] transition-colors ${
@@ -10,6 +12,16 @@ const navClass = ({ isActive }) =>
 
 export default function Layout() {
   const navigate = useNavigate()
+  const [me, setMe] = useState(null)
+
+  useEffect(() => {
+    api
+      .me()
+      .then(setMe)
+      .catch(() => {
+        // A 401 already redirects to /login; anything else still renders the shell.
+      })
+  }, [])
 
   function logout() {
     clearToken()
@@ -20,35 +32,9 @@ export default function Layout() {
     <div className="ds-shell">
       <header className="ds-header">
         <div className="ds-container flex h-14 items-center justify-between">
-          <div className="flex items-center gap-8">
-            <div className="flex items-center gap-2.5">
-              <svg
-                className="h-6 w-6"
-                viewBox="0 0 32 32"
-                aria-hidden="true"
-              >
-                <rect width="32" height="32" rx="7" fill="#181816" />
-                <rect
-                  x="18.6"
-                  y="6.5"
-                  width="3"
-                  height="18.5"
-                  rx="1.5"
-                  fill="#faf9f7"
-                />
-                <circle cx="14" cy="18.6" r="6.4" fill="#faf9f7" />
-                <path
-                  d="M10.8 18.4l2.1 2.1 4.3-4.8"
-                  fill="none"
-                  stroke="#181816"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              <span className="ds-brand">DraftDesk</span>
-            </div>
-            <nav className="flex items-center gap-6">
+          <div className="flex items-center gap-4 sm:gap-8">
+            <Brand />
+            <nav className="flex items-center gap-4 sm:gap-6">
               <NavLink to="/dashboard" className={navClass}>
                 Overview
               </NavLink>
@@ -58,11 +44,24 @@ export default function Layout() {
               <NavLink to="/knowledge" className={navClass}>
                 Knowledge
               </NavLink>
+              {me?.is_admin && (
+                <NavLink to="/performance" className={navClass}>
+                  Team
+                </NavLink>
+              )}
             </nav>
           </div>
-          <button onClick={logout} className="ds-btn-quiet">
-            Log out
-          </button>
+          <div className="flex items-center gap-3">
+            {me?.email && (
+              <span className="hidden items-center gap-2 text-[11px] text-muted sm:flex">
+                {me.email}
+                {me.is_admin && <span className="ds-tag ds-tag-approved">Admin</span>}
+              </span>
+            )}
+            <button onClick={logout} className="ds-btn-quiet">
+              Log out
+            </button>
+          </div>
         </div>
       </header>
       <main className="ds-container py-6">

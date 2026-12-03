@@ -83,6 +83,8 @@ export const api = {
     }),
   me: () => request('/auth/me'),
   dashboard: () => request('/dashboard'),
+  allPerformance: () => request('/tickets/performance'),
+  performance: (userId) => request(`/tickets/performance/${userId}`),
   tickets: (params) => request(`/tickets${query(params)}`),
   ticket: (id) => request(`/tickets/${id}`),
   events: (id) => request(`/tickets/${id}/events`),

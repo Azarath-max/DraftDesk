@@ -1,0 +1,75 @@
+import Brand from './Brand'
+
+function Step({ done = false, children }) {
+  return (
+    <div className="flex items-center gap-2.5 text-[11px]">
+      <span
+        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border text-[9px] ${
+          done
+            ? 'border-accent/30 bg-accent/10 text-accent'
+            : 'border-hairline bg-canvas text-muted'
+        }`}
+      >
+        {done ? '✓' : '•'}
+      </span>
+      <span className={done ? 'text-muted' : 'font-medium text-ink'}>
+        {children}
+      </span>
+    </div>
+  )
+}
+
+export default function AuthShell({ children }) {
+  return (
+    <div className="ds-shell grid min-h-screen lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+      <aside className="ds-auth-aside relative hidden flex-col justify-between overflow-hidden p-10 lg:flex xl:p-14">
+        <Brand large />
+
+        <div className="relative max-w-[440px]">
+          <p className="ds-eyebrow">Human-in-the-loop support</p>
+          <h1 className="mt-3 font-serif text-[42px] leading-[1.08] tracking-[-0.03em] text-ink xl:text-[48px]">
+            Drafts move fast.
+            <br />
+            A person still signs off.
+          </h1>
+          <p className="mt-4 max-w-[360px] text-[13px] leading-6 text-muted">
+            DraftDesk answers from your own knowledge base, writes the reply,
+            then waits for a human to approve, edit, or reject it.
+          </p>
+
+          <div className="mt-9 rounded-md border border-hairline bg-surface/85 p-4 shadow-hair backdrop-blur-sm">
+            <div className="flex items-center justify-between gap-3">
+              <p className="ds-eyebrow">Draft #4821</p>
+              <span className="ds-tag ds-tag-awaiting">Awaiting review</span>
+            </div>
+            <p className="mt-3 text-[13px] leading-6 text-ink">
+              “Refunds are available within 30 days of purchase on enterprise
+              plans.”
+            </p>
+            <div className="mt-4 space-y-2 border-t border-hairline pt-3">
+              <Step done>Cited B2B Return Policy</Step>
+              <Step done>Grounded in your workspace</Step>
+              <Step>Approval by a human agent</Step>
+            </div>
+          </div>
+        </div>
+
+        <p className="text-[10px] uppercase tracking-[0.16em] text-faint">
+          No auto-send · Audit trail on every decision
+        </p>
+      </aside>
+
+      <main className="flex items-center justify-center px-5 py-10">
+        <div className="w-full max-w-[390px]">
+          <div className="mb-8 lg:hidden">
+            <Brand large />
+          </div>
+          {children}
+          <p className="mt-6 text-center text-[10px] uppercase tracking-[0.16em] text-faint">
+            AI drafts. Human decides.
+          </p>
+        </div>
+      </main>
+    </div>
+  )
+}

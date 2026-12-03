@@ -4,6 +4,7 @@ import { getToken } from './api'
 import Dashboard from './pages/Dashboard'
 import Knowledge from './pages/Knowledge'
 import Login from './pages/Login'
+import Performance from './pages/Performance'
 import Register from './pages/Register'
 import Simulate from './pages/Simulate'
 import TicketDetail from './pages/TicketDetail'
@@ -29,6 +30,7 @@ export default function App() {
         <Route path="/tickets" element={<Tickets />} />
         <Route path="/tickets/:id" element={<TicketDetail />} />
         <Route path="/knowledge" element={<Knowledge />} />
+        <Route path="/performance" element={<Performance />} />
         <Route path="/simulate" element={<Simulate />} />
       </Route>
       <Route path="*" element={<Navigate to="/dashboard" replace />} />

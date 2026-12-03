@@ -26,6 +26,29 @@
     @apply sticky top-0 z-20 border-b border-hairline bg-canvas/95 backdrop-blur-[2px];
   }
 
+  .ds-auth-aside {
+    border-right: 1px solid #e4e1db;
+    background-color: #f1efe9;
+    background-image:
+      radial-gradient(
+        ellipse 85% 60% at 12% 0%,
+        rgba(47, 106, 69, 0.13),
+        transparent 62%
+      ),
+      radial-gradient(
+        ellipse 65% 55% at 100% 100%,
+        rgba(138, 100, 32, 0.15),
+        transparent 62%
+      ),
+      repeating-linear-gradient(
+        0deg,
+        rgba(24, 24, 22, 0.035) 0px,
+        rgba(24, 24, 22, 0.035) 1px,
+        transparent 1px,
+        transparent 36px
+      );
+  }
+
   .ds-container {
     @apply mx-auto w-full max-w-[1120px] px-5;
   }

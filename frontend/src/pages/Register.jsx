@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, setToken } from '../api'
+import AuthShell from '../components/AuthShell'
 
 export default function Register() {
   const [email, setEmail] = useState('')
@@ -26,11 +27,13 @@ export default function Register() {
   }
 
   return (
-    <div className="ds-shell flex min-h-screen items-center justify-center px-5">
-      <form onSubmit={submit} className="ds-card w-full max-w-[360px] p-6">
-        <p className="ds-eyebrow">Secure workspace</p>
-        <h1 className="ds-title mt-2 font-serif">Create account</h1>
-        <p className="ds-subtitle">AI drafts. Human decides.</p>
+    <AuthShell>
+      <form onSubmit={submit} className="ds-card p-6 sm:p-7">
+        <p className="ds-eyebrow">Start here</p>
+        <h1 className="ds-title mt-2 font-serif">Create your workspace</h1>
+        <p className="ds-subtitle">
+          Set up an account, add your policies, and let the queue begin.
+        </p>
 
         <label className="mt-6 block text-[11px] font-medium text-muted">
           Email
@@ -71,11 +74,11 @@ export default function Register() {
 
         <p className="ds-note mt-5 text-center">
           Already have an account?{' '}
-          <Link to="/login" className="underline">
+          <Link to="/login" className="ds-link">
             Sign in
           </Link>
         </p>
       </form>
-    </div>
+    </AuthShell>
   )
 }
