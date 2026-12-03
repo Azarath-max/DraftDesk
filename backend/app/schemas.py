@@ -26,6 +26,7 @@ class UserRead(BaseModel):
 
     id: int
     email: EmailStr
+    is_admin: bool = False
 
     model_config = {"from_attributes": True}
 
@@ -33,6 +34,17 @@ class UserRead(BaseModel):
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
+
+class UserPerformance(BaseModel):
+    """Per-account activity counts, derived from tickets and audit events."""
+
+    user_id: int
+    email: EmailStr
+    is_admin: bool
+    total_tickets: int
+    by_status: dict[str, int]
+    by_action: dict[str, int]
 
 
 class TicketCreate(BaseModel):

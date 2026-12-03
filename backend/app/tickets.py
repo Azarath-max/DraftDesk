@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from . import models, schemas
 from .ai import AIServiceError, GeminiClient, build_triage_prompt, get_gemini_client
 from .db import get_db
-from .deps import get_current_user
+from .deps import get_current_admin, get_current_user
 from .routing import (
     can_approve,
     can_edit_draft,
@@ -51,6 +51,28 @@ def record_event(
             action=action,
             detail=detail,
         )
+    )
+
+
+def performance_for(db: Session, user: models.User) -> schemas.UserPerformance:
+    """Count authoritative records instead of maintaining duplicate counters."""
+    status_rows = db.execute(
+        select(models.Ticket.status, func.count(models.Ticket.id))
+        .where(models.Ticket.owner_id == user.id)
+        .group_by(models.Ticket.status)
+    ).all()
+    action_rows = db.execute(
+        select(models.AuditEvent.action, func.count(models.AuditEvent.id))
+        .where(models.AuditEvent.actor_id == user.id)
+        .group_by(models.AuditEvent.action)
+    ).all()
+    return schemas.UserPerformance(
+        user_id=user.id,
+        email=user.email,
+        is_admin=user.is_admin,
+        total_tickets=sum(count for _, count in status_rows),
+        by_status={ticket_status.value: count for ticket_status, count in status_rows},
+        by_action={action.value: count for action, count in action_rows},
     )
 
 
@@ -113,6 +135,34 @@ def list_tickets(
         .limit(limit)
     ).all()
     return schemas.Paginated(items=tickets, total=total, skip=skip, limit=limit)
+
+
+@router.get("/performance", response_model=list[schemas.UserPerformance])
+def all_user_performance(
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_admin),
+):
+    """Admin-only: per-account metrics for every account."""
+    users = db.scalars(select(models.User).order_by(models.User.id)).all()
+    return [performance_for(db, user) for user in users]
+
+
+@router.get("/performance/{user_id}", response_model=schemas.UserPerformance)
+def user_performance(
+    user_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    """Admins can view any account; everyone else only their own."""
+    if not current_user.is_admin and current_user.id != user_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin privileges required to view another account",
+        )
+    user = db.get(models.User, user_id)
+    if user is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    return performance_for(db, user)
 
 
 @router.get("/{ticket_id}", response_model=schemas.TicketRead)
