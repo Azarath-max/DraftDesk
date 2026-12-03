@@ -1,12 +1,19 @@
-"""Add performance tracking indexes
+"""Add performance tracking index on audit_events(actor_id, action)
 
-Revision ID: 0009_performance_indexes
-Revises: 0008_ticket_draft_edited
+Revision ID: 2ab13b1
+Revises: a23eae1
 Create Date: 2026-12-03 17:30:00.000000
 
 """
 from alembic import op
 import sqlalchemy as sa
+
+
+# revision identifiers, used by Alembic.
+revision = "2ab13b1"
+down_revision = "a23eae1"
+branch_labels = None
+depends_on = None
 
 
 def upgrade():
