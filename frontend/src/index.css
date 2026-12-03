@@ -49,19 +49,55 @@
       );
   }
 
-  .ds-draft-pending {
+  .ds-mock-status-drafting {
     opacity: 1;
-    animation: ds-draft-pending 10s ease-in-out infinite;
+    animation: ds-mock-status-drafting 12s steps(1, end) infinite;
   }
 
-  .ds-draft-approved {
+  .ds-mock-status-awaiting {
     opacity: 0;
-    animation: ds-draft-approved 10s ease-in-out infinite;
+    animation: ds-mock-status-awaiting 12s steps(1, end) infinite;
   }
 
-  .ds-draft-progress {
+  .ds-mock-status-approved {
+    opacity: 0;
+    animation: ds-mock-status-approved 12s steps(1, end) infinite;
+  }
+
+  .ds-mock-until-1 {
+    opacity: 1;
+    animation: ds-mock-until-1 12s steps(1, end) infinite;
+  }
+
+  .ds-mock-until-2 {
+    opacity: 1;
+    animation: ds-mock-until-2 12s steps(1, end) infinite;
+  }
+
+  .ds-mock-until-3 {
+    opacity: 1;
+    animation: ds-mock-until-3 12s steps(1, end) infinite;
+  }
+
+  .ds-mock-from-1 {
+    opacity: 0;
+    animation: ds-mock-from-1 12s steps(1, end) infinite;
+  }
+
+  .ds-mock-from-2 {
+    opacity: 0;
+    animation: ds-mock-from-2 12s steps(1, end) infinite;
+  }
+
+  .ds-mock-from-3 {
+    opacity: 0;
+    animation: ds-mock-from-3 12s steps(1, end) infinite;
+  }
+
+  .ds-mock-progress {
     transform-origin: left center;
-    animation: ds-draft-progress 10s ease-in-out infinite;
+    transform: scaleX(0);
+    animation: ds-mock-progress 12s ease-in-out infinite;
   }
 
   .ds-container {
@@ -249,52 +285,148 @@
   }
 }
 
-@keyframes ds-draft-pending {
-  0%,
-  44% {
+@keyframes ds-mock-status-drafting {
+  0% {
     opacity: 1;
   }
-  50%,
-  94% {
-    opacity: 0;
-  }
-  100% {
-    opacity: 1;
-  }
-}
-
-@keyframes ds-draft-approved {
-  0%,
-  44% {
-    opacity: 0;
-  }
-  50%,
-  94% {
-    opacity: 1;
-  }
+  40%,
   100% {
     opacity: 0;
   }
 }
 
-@keyframes ds-draft-progress {
-  0%,
-  44% {
-    transform: scaleX(0.62);
+@keyframes ds-mock-status-awaiting {
+  0% {
+    opacity: 0;
   }
-  52%,
-  94% {
+  40% {
+    opacity: 1;
+  }
+  68%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes ds-mock-status-approved {
+  0% {
+    opacity: 0;
+  }
+  68%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes ds-mock-until-1 {
+  0% {
+    opacity: 1;
+  }
+  16%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes ds-mock-from-1 {
+  0% {
+    opacity: 0;
+  }
+  16%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes ds-mock-until-2 {
+  0% {
+    opacity: 1;
+  }
+  32%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes ds-mock-from-2 {
+  0% {
+    opacity: 0;
+  }
+  32%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes ds-mock-until-3 {
+  0% {
+    opacity: 1;
+  }
+  68%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes ds-mock-from-3 {
+  0% {
+    opacity: 0;
+  }
+  68%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes ds-mock-progress {
+  0% {
+    transform: scaleX(0);
+  }
+  16% {
+    transform: scaleX(0.15);
+  }
+  32% {
+    transform: scaleX(0.55);
+  }
+  40% {
+    transform: scaleX(0.82);
+  }
+  68%,
+  100% {
     transform: scaleX(1);
-  }
-  100% {
-    transform: scaleX(0.62);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ds-draft-pending,
-  .ds-draft-approved,
-  .ds-draft-progress {
+  .ds-mock-status-drafting,
+  .ds-mock-status-awaiting,
+  .ds-mock-status-approved,
+  .ds-mock-until-1,
+  .ds-mock-until-2,
+  .ds-mock-until-3,
+  .ds-mock-from-1,
+  .ds-mock-from-2,
+  .ds-mock-from-3,
+  .ds-mock-progress {
     animation: none;
+  }
+
+  .ds-mock-status-drafting,
+  .ds-mock-status-awaiting,
+  .ds-mock-until-1,
+  .ds-mock-until-2,
+  .ds-mock-until-3 {
+    opacity: 0;
+  }
+
+  .ds-mock-status-approved,
+  .ds-mock-from-1,
+  .ds-mock-from-2,
+  .ds-mock-from-3 {
+    opacity: 1;
+  }
+
+  .ds-mock-progress {
+    transform: scaleX(1);
   }
 }
