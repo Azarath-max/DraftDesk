@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { api, setToken } from '../api'
+import { api, isReturning, markReturning, setToken } from '../api'
 import AuthShell from '../components/AuthShell'
 
 export default function Login() {
@@ -8,6 +8,7 @@ export default function Login() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [returning] = useState(() => isReturning())
   const navigate = useNavigate()
 
   async function submit(event) {
@@ -16,6 +17,7 @@ export default function Login() {
     setLoading(true)
     try {
       const data = await api.login(email, password)
+      markReturning()
       setToken(data.access_token)
       navigate('/tickets')
     } catch (err) {
@@ -29,7 +31,9 @@ export default function Login() {
     <AuthShell>
       <form onSubmit={submit} className="ds-card p-6 sm:p-7">
         <p className="ds-eyebrow">Workspace access</p>
-        <h1 className="ds-title mt-2 font-serif">Welcome back</h1>
+        <h1 className="ds-title mt-2 font-serif">
+          {returning ? 'Welcome back' : 'Welcome'}
+        </h1>
         <p className="ds-subtitle">
           Sign in to review AI drafts and keep every reply accountable.
         </p>

@@ -1,5 +1,7 @@
 const BASE = `${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/v1`
 const TOKEN_KEY = 'draftdesk_token'
+const RETURNING_KEY = 'draftdesk_returning_at'
+const RETURNING_WINDOW_MS = 30 * 24 * 60 * 60 * 1000
 
 export function getToken() {
   return localStorage.getItem(TOKEN_KEY)
@@ -11,6 +13,15 @@ export function setToken(token) {
 
 export function clearToken() {
   localStorage.removeItem(TOKEN_KEY)
+}
+
+export function markReturning() {
+  localStorage.setItem(RETURNING_KEY, String(Date.now()))
+}
+
+export function isReturning() {
+  const seenAt = Number(localStorage.getItem(RETURNING_KEY))
+  return Number.isFinite(seenAt) && Date.now() - seenAt < RETURNING_WINDOW_MS
 }
 
 async function request(path, options = {}) {

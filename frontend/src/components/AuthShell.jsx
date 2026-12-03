@@ -190,50 +190,57 @@ export default function AuthShell({ children }) {
 
           <div className="mt-9 rounded-md border border-hairline bg-surface/85 p-4 shadow-hair backdrop-blur-sm">
             <div className="ds-mock-cycle" aria-hidden="true">
-              <div className="flex items-center justify-between gap-3">
-                <p className="ds-eyebrow">Draft #{cycle.number}</p>
-                <div className="relative h-[22px] w-[110px]">
-                  {reduced ? (
-                    <span
-                      className={`ds-tag ${finalTagClass} absolute right-0 top-0`}
-                    >
-                      {finalTag}
-                    </span>
-                  ) : (
-                    <>
-                      <span className="ds-tag ds-tag-new ds-mock-status-drafting absolute right-0 top-0">
-                        Drafting
-                      </span>
-                      <span className="ds-tag ds-tag-awaiting ds-mock-status-awaiting absolute right-0 top-0">
-                        Awaiting review
-                      </span>
-                      <span
-                        className={`ds-tag ${finalTagClass} ds-mock-status-final absolute right-0 top-0`}
-                      >
-                        {finalTag}
-                      </span>
-                    </>
-                  )}
-                </div>
-              </div>
-              <p className="mt-3 min-h-[3rem] text-[13px] leading-6 text-ink">
-                “{cycle.scenario.quote}”
-              </p>
-              <div className="mt-4 space-y-2 border-t border-hairline pt-3">
-                <CycleStep at={1} reduced={reduced}>
-                  {cycle.scenario.citation}
-                </CycleStep>
-                <CycleStep at={2} reduced={reduced}>
-                  {cycle.validation}
-                </CycleStep>
-                <CycleStep
-                  at={3}
-                  reduced={reduced}
-                  finalState={finalState}
-                  doneChildren={finalStep}
+              <div className={reduced ? undefined : 'ds-mock-content'}>
+                <div
+                  key={reduced ? 'static' : cycle.number}
+                  className={reduced ? undefined : 'ds-mock-swap'}
                 >
-                  Approval by a human agent
-                </CycleStep>
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="ds-eyebrow">Draft #{cycle.number}</p>
+                    <div className="relative h-[22px] w-[110px]">
+                      {reduced ? (
+                        <span
+                          className={`ds-tag ${finalTagClass} absolute right-0 top-0`}
+                        >
+                          {finalTag}
+                        </span>
+                      ) : (
+                        <>
+                          <span className="ds-tag ds-tag-new ds-mock-status-drafting absolute right-0 top-0">
+                            Drafting
+                          </span>
+                          <span className="ds-tag ds-tag-awaiting ds-mock-status-awaiting absolute right-0 top-0">
+                            Awaiting review
+                          </span>
+                          <span
+                            className={`ds-tag ${finalTagClass} ds-mock-status-final absolute right-0 top-0`}
+                          >
+                            {finalTag}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  <p className="mt-3 min-h-[3rem] text-[13px] leading-6 text-ink">
+                    “{cycle.scenario.quote}”
+                  </p>
+                  <div className="mt-4 space-y-2 border-t border-hairline pt-3">
+                    <CycleStep at={1} reduced={reduced}>
+                      {cycle.scenario.citation}
+                    </CycleStep>
+                    <CycleStep at={2} reduced={reduced}>
+                      {cycle.validation}
+                    </CycleStep>
+                    <CycleStep
+                      at={3}
+                      reduced={reduced}
+                      finalState={finalState}
+                      doneChildren={finalStep}
+                    >
+                      Approval by a human agent
+                    </CycleStep>
+                  </div>
+                </div>
               </div>
               <div className="mt-4 h-1 overflow-hidden rounded-full bg-canvas">
                 {reduced ? (

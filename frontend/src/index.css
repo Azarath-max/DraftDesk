@@ -100,6 +100,14 @@
     animation: ds-mock-progress 12s ease-in-out infinite;
   }
 
+  .ds-mock-content {
+    animation: ds-mock-content 12s linear infinite;
+  }
+
+  .ds-mock-swap {
+    animation: ds-mock-swap 360ms ease-out;
+  }
+
   .ds-container {
     @apply mx-auto w-full max-w-[1120px] px-5;
   }
@@ -394,6 +402,28 @@
   68%,
   100% {
     transform: scaleX(1);
+  }
+}
+
+@keyframes ds-mock-content {
+  0%,
+  96.5% {
+    opacity: 1;
+  }
+  99.4% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes ds-mock-swap {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
   }
 }
 

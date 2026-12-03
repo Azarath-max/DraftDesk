@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { api, setToken } from '../api'
+import { api, markReturning, setToken } from '../api'
 import AuthShell from '../components/AuthShell'
 
 export default function Register() {
@@ -16,6 +16,7 @@ export default function Register() {
     setLoading(true)
     try {
       await api.register(email, password)
+      markReturning()
       const data = await api.login(email, password)
       setToken(data.access_token)
       navigate('/tickets')
