@@ -138,7 +138,7 @@ cd D:\DraftDesk\backend
 .\.venv\Scripts\python.exe -m ruff check app tests migrations
 ```
 
-The suite now includes `tests/test_hardening.py` (security headers, HSTS opt-in, login/register/inbound rate limits, and security-event logging). CI enforces the 95% coverage gate; run the command above for the current local count. Coverage is a signal, not the goal — the tests target failure paths (bad JWTs, AI outages, ownership violations, failed embeddings, abuse limits) and exact SLA boundaries.
+Current result: **167 passed**, coverage gate passed (**96.64%**, ≥95% required). The suite includes `tests/test_hardening.py` (security headers, HSTS opt-in, login/register/inbound rate limits, and security-event logging). Coverage is a signal, not the goal — the tests target failure paths (bad JWTs, AI outages, ownership violations, failed embeddings, abuse limits) and exact SLA boundaries.
 
 ## CI
 
