@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, isReturning, markReturning, setToken } from '../api'
 import AuthShell from '../components/AuthShell'
@@ -9,7 +9,25 @@ export default function Login() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [returning] = useState(() => isReturning())
+  const [domain, setDomain] = useState('')
   const navigate = useNavigate()
+
+  useEffect(() => {
+    let active = true
+    api
+      .authConfig()
+      .then((config) => {
+        if (active && config.email_domain_restriction) {
+          setDomain(config.allowed_domains[0] || '')
+        }
+      })
+      .catch(() => {
+        // The hint is optional; never block sign-in if this call fails.
+      })
+    return () => {
+      active = false
+    }
+  }, [])
 
   async function submit(event) {
     event.preventDefault()
@@ -47,9 +65,14 @@ export default function Login() {
           autoComplete="email"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          placeholder="you@company.com"
+          placeholder={domain ? `you@${domain}` : 'you@company.com'}
           className="ds-input mt-1.5"
         />
+        {domain && (
+          <p className="ds-note mt-2">
+            This workspace accepts @{domain} email addresses only.
+          </p>
+        )}
 
         <label className="mt-4 block text-[11px] font-medium text-muted">
           Password

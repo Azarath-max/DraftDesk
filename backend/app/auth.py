@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import models, schemas, security
+from .config import get_settings
 from .db import get_db
 from .deps import get_current_user
 from .rate_limit import (
@@ -16,6 +17,37 @@ from .rate_limit import (
 from .security_log import client_ip, log_event
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
+
+
+def _email_domain_allowed(email: str) -> bool:
+    """True when no allowlist is configured or the domain is on it."""
+    allowed = get_settings().allowed_email_domain_set
+    if not allowed:
+        return True
+    domain = email.rsplit("@", 1)[-1].lower()
+    return domain in allowed
+
+
+def _domain_rejection() -> HTTPException:
+    domains = sorted(get_settings().allowed_email_domain_set)
+    allowed = ", ".join(f"@{domain}" for domain in domains)
+    return HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail=(
+            "This workspace only accepts company email addresses "
+            f"({allowed}). Ask your administrator for access."
+        ),
+    )
+
+
+@router.get("/config", response_model=schemas.AuthConfig)
+def auth_config():
+    """Public policy: lets the login/register pages hint the company domain."""
+    domains = sorted(get_settings().allowed_email_domain_set)
+    return schemas.AuthConfig(
+        email_domain_restriction=bool(domains),
+        allowed_domains=domains,
+    )
 
 
 @router.post(
@@ -35,6 +67,14 @@ def register(
         request=request,
     )
     email = payload.email.lower()
+    if not _email_domain_allowed(email):
+        log_event(
+            "auth.register_domain_blocked",
+            request,
+            level=logging.WARNING,
+            email=email,
+        )
+        raise _domain_rejection()
     existing = db.scalar(select(models.User).where(models.User.email == email))
     if existing:
         raise HTTPException(
@@ -61,6 +101,10 @@ def login(
     # from many hosts. Both windows are fixed and in-process.
     enforce(login_ip_limiter, client_ip(request), scope="login_ip", request=request)
     enforce(login_email_limiter, email, scope="login_email", request=request)
+
+    if not _email_domain_allowed(email):
+        log_event("auth.login_domain_blocked", request, level=logging.WARNING, email=email)
+        raise _domain_rejection()
 
     user = db.scalar(select(models.User).where(models.User.email == email))
     if not user or not security.verify_password(payload.password, user.hashed_password):

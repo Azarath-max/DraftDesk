@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     embedding_dimensions: int = 768
     # Shared secret for POST /api/v1/inbound. Empty disables the endpoint.
     inbound_webhook_secret: str = ""
+    # Optional company-email allowlist: "acme.com,acme.co.uk" or a JSON array.
+    # Empty means anyone may register and sign in (the demo default).
+    allowed_email_domains: str = ""
     # Only enable once the API is served over HTTPS (e.g. Render/Vercel).
     enable_hsts: bool = False
     cors_origins: list[str] = [
@@ -51,6 +54,30 @@ class Settings(BaseSettings):
         if isinstance(value, str):
             return [origin.strip() for origin in value.split(",") if origin.strip()]
         return value
+
+    @field_validator("allowed_email_domains", mode="before")
+    @classmethod
+    def parse_allowed_email_domains(cls, value: object) -> str:
+        """Accept a comma-separated string or a JSON-style array."""
+        if value is None:
+            return ""
+        if isinstance(value, (list, tuple, set)):
+            return ",".join(str(item) for item in value)
+        return str(value)
+
+    @property
+    def allowed_email_domain_set(self) -> set[str]:
+        """Lower-cased domains from ALLOWED_EMAIL_DOMAINS; empty means allow all."""
+        raw = self.allowed_email_domains.strip()
+        if not raw:
+            return set()
+        # Tolerate JSON arrays and stray quotes so `.env` files are forgiving.
+        cleaned = raw.strip("[]").replace('"', "").replace("'", "")
+        return {
+            part.strip().lower().lstrip("@")
+            for part in cleaned.split(",")
+            if part.strip()
+        }
 
 
 @lru_cache

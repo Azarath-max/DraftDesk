@@ -28,9 +28,15 @@ sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT"
 | `GEMINI_API_KEY` | Google AI Studio key |
 | `CORS_ORIGINS` | JSON array string with the Vercel frontend origin, e.g. `["https://<your-app>.vercel.app"]` |
 | `INBOUND_WEBHOOK_SECRET` | Shared secret for `POST /api/v1/inbound`; empty disables the endpoint |
+| `ALLOWED_EMAIL_DOMAINS` | Optional company domains allowed to register/sign in, e.g. `acme.com,acme.co.uk`; empty allows any email |
 | `FORWARDED_ALLOW_IPS` | `*` so uvicorn trusts Render's proxy and rate limits key on the real client IP |
 
 > **Format note:** `CORS_ORIGINS` must be a JSON array string (e.g. `["https://x.vercel.app"]`), not a plain comma-separated string — plain strings cause a pydantic-settings parse error at startup.
+
+> **Company email note:** `ALLOWED_EMAIL_DOMAINS` also accepts a JSON array. The allowlist is
+> enforced on both registration and login, and the login page shows the first allowed domain as
+> a hint via the public `GET /api/v1/auth/config`. Existing accounts outside the list are locked
+> out until you add their domain, so set it before opening the workspace to a buyer.
 
 > **Client IP note:** the app reads the TCP peer (`request.client`) and never trusts
 > `X-Forwarded-For` itself. On Render the container is reachable only through Render's proxy,

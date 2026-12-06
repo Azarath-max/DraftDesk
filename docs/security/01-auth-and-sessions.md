@@ -10,7 +10,8 @@
 Authentication proves who you are. DraftDesk does it with an email, a bcrypt password hash, and
 a signed JWT. The JWT is sent on every request as `Authorization: Bearer <token>`. Passwords are
 never stored or returned. Tokens expire after 60 minutes. Login and registration are rate
-limited.
+limited. An optional `ALLOWED_EMAIL_DOMAINS` allowlist can lock the workspace to a company's
+email domains — useful when a buyer wants a private instance.
 
 The biggest current tradeoff: the browser keeps the JWT in `localStorage`, so any XSS bug could
 steal it. A cookie-based refresh-token design is the documented upgrade path.
@@ -58,6 +59,21 @@ steal it. A cookie-based refresh-token design is the documented upgrade path.
    logged **without** the password.
 5. On success `security.create_access_token(user.id)` signs a JWT and returns it.
 
+### Optional company-email allowlist
+
+Set `ALLOWED_EMAIL_DOMAINS` to a comma-separated list (e.g. `acme.com,acme.co.uk`) to restrict the
+workspace to a buyer's own domain. A JSON array also works. Leaving it empty keeps the demo open
+to any email address.
+
+1. `config.Settings.allowed_email_domain_set` normalizes the value to lower-case domains.
+2. Both `auth.register` and `auth.login` call `_email_domain_allowed` after the rate limits run.
+   A blocked attempt returns `403` with a message naming the allowed domain and is logged as
+   `auth.register_domain_blocked` or `auth.login_domain_blocked`.
+3. `GET /api/v1/auth/config` is public and returns only `email_domain_restriction` and
+   `allowed_domains`, so `Login.jsx` and `Register.jsx` can show the domain hint before submit.
+4. This is **domain gating, not SSO**. It does not prove the person owns the address; that still
+   requires email verification, which is a documented gap.
+
 ### Every protected request
 
 1. `frontend/src/api.js` reads `draftdesk_token` from `localStorage` and adds
@@ -92,10 +108,10 @@ request, so demoting an admin takes effect immediately.
 | File | Responsibility |
 | --- | --- |
 | `backend/app/security.py` | `hash_password`, `verify_password`, `create_access_token`, `decode_access_token` |
-| `backend/app/auth.py` | `/register`, `/login`, `/me`; rate limits; failure logging |
+| `backend/app/auth.py` | `/register`, `/login`, `/me`, `/config`; rate limits; domain allowlist; failure logging |
 | `backend/app/deps.py` | `get_current_user`, `get_current_admin` |
-| `backend/app/schemas.py` | Email/password validation and `UserRead` (no hash) |
-| `backend/app/config.py` | `SECRET_KEY` strength check, token lifetime, algorithm |
+| `backend/app/schemas.py` | Email/password validation, `UserRead` (no hash), public `AuthConfig` |
+| `backend/app/config.py` | `SECRET_KEY` strength check, token lifetime, algorithm, `ALLOWED_EMAIL_DOMAINS` |
 | `frontend/src/api.js` | Token storage and `Authorization` header |
 | `frontend/src/App.jsx` | Redirects to `/login` when no token exists |
 
@@ -111,6 +127,8 @@ request, so demoting an admin takes effect immediately.
   role system yet.
 - The security hardening pass added login/register rate limits and failure logging without
   changing the session model.
+- `ALLOWED_EMAIL_DOMAINS` was added when a buyer asked to lock a deployment to their company
+  email. It is deliberately a simple deny/allow check, not an identity provider.
 
 ## Known gaps (documented, not hidden)
 
@@ -121,6 +139,7 @@ request, so demoting an admin takes effect immediately.
 | No revocation | Logout only deletes the local token; a stolen token works until expiry | Token version/denylist or server-side sessions |
 | No MFA | A stolen password is enough | TOTP with recovery codes, enforced for admins first |
 | No SSO/OIDC | Manual accounts only | Generic OIDC with state/nonce/PKCE |
+| No email verification | The domain allowlist is a filter, not proof the person owns the address | Send a signed verification link on registration |
 | No password reset | Users cannot recover accounts | Single-use, short-lived reset tokens |
 | No account lockout | Rate limits slow but do not stop a slow botnet | Risk-based lockout or CAPTCHA at the edge |
 

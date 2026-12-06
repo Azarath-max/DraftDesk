@@ -98,6 +98,7 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     }),
+  authConfig: () => request('/auth/config'),
   me: () => request('/auth/me'),
   dashboard: () => request('/dashboard'),
   allPerformance: () => request('/tickets/performance'),

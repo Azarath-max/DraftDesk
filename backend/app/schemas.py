@@ -42,6 +42,13 @@ class Token(BaseModel):
     token_type: str = "bearer"
 
 
+class AuthConfig(BaseModel):
+    """Public sign-in policy so the UI can show the company-domain hint."""
+
+    email_domain_restriction: bool
+    allowed_domains: list[str]
+
+
 class UserPerformance(BaseModel):
     """Per-account activity counts, derived from tickets and audit events."""
 

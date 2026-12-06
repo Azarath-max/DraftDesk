@@ -1,11 +1,23 @@
 # Demo — AI drafts, human decides
 
-A five-minute walkthrough of the live app. Every screenshot is a real capture of production
-on **Dec 2, 2026** — no mockups, no fixtures staged for the camera.
+A walkthrough of the live app. Every screenshot is a real capture — no mockups and no invented UI.
 
 - **App:** <https://draft-desk-topaz.vercel.app>
 - **API:** <https://draftdesk.onrender.com>
 - **Your own inbox:** register at [`/register`](https://draft-desk-topaz.vercel.app/register) — each account gets a private inbox.
+
+## Watch the 30-second demos
+
+- **Member flow (30s):** [`demo/draftdesk-demo-30s.mp4`](demo/draftdesk-demo-30s.mp4)
+- **Admin flow (30s):** [`demo/draftdesk-admin-30s.mp4`](demo/draftdesk-admin-30s.mp4)
+
+Both are 1920×1080 H.264 at 30 fps, built from the real screenshots in this folder. The member
+screens are production captures from **Dec 2, 2026**. The admin screens are local captures from
+**Dec 6, 2026** against a seeded demo workspace (two accounts, five knowledge documents, six
+tickets) — the UI is real, the data is demo data.
+
+To use these on LinkedIn or Facebook, upload the MP4 directly; the captions are burned in, so
+they autoplay silently.
 
 ## The story
 
@@ -74,6 +86,35 @@ whether Gemini is actually saving time or just producing text a human rewrites a
 
 SLA targets are policy, not model output: urgent 1h, high 4h, medium 24h, low 72h. At risk means
 the last 25% of the window, so the queue shows what needs a human next.
+
+## 7. Admin surfaces
+
+Admins get a few deliberately separate powers: approve or reject knowledge submissions, delete
+documents, and see the team view. Normal agents can add knowledge too, but their submissions stay
+`pending` until an admin approves them — so triage can never cite an unreviewed document.
+
+![Admin dashboard](demo/admin/01-dashboard.png)
+
+The dashboard is the same SLA view for everyone; the admin version just sees the whole workspace.
+
+![Knowledge approvals](demo/admin/02-knowledge-approvals.png)
+
+Pending submissions show who submitted them and wait for an explicit **Approve** or **Reject**.
+Deletion is also admin-only.
+
+![Team performance](demo/admin/03-team-performance.png)
+
+Team performance comes from ticket ownership plus audit events, not self-reported activity.
+
+![Approved ticket](demo/admin/04-ticket-approved.png)
+
+An approved draft keeps its citations and its `Edited` marker, so the record shows whether a human
+changed the model's text.
+
+![Audit trail](demo/admin/05-audit-trail.png)
+
+Every decision — created, triaged, edited, approved, rejected — is on the ticket's activity feed
+with the actor and timestamp.
 
 ## Reproduce it
 

@@ -130,6 +130,7 @@ the routers.
 | `GEMINI_EMBEDDING_MODEL` | `gemini-embedding-001` | embeddings |
 | `EMBEDDING_DIMENSIONS` | `768` | must match the pgvector column |
 | `INBOUND_WEBHOOK_SECRET` | empty | empty disables inbound |
+| `ALLOWED_EMAIL_DOMAINS` | empty | comma-separated company domains; empty allows all |
 | `ENABLE_HSTS` | `false` | only turn on behind HTTPS |
 | `CORS_ORIGINS` | four Vite origins | **must be a JSON array string** in env |
 
@@ -222,21 +223,26 @@ key. The payload holds no email or role.
 The DB read on every request is deliberate. It is one indexed lookup and it makes role changes
 take effect without a new login.
 
-### `app/auth.py` — register, login, me
+### `app/auth.py` — register, login, me, config
 
 - `POST /api/v1/auth/register`
   - enforces `register_ip_limiter` (10 / 5 min / IP);
   - lowercases the email;
+  - rejects a domain outside `ALLOWED_EMAIL_DOMAINS` with `403` (logged, no row written);
   - `409` if it exists;
   - hashes and inserts;
   - returns `UserRead`.
 - `POST /api/v1/auth/login`
   - enforces per-IP (20/min) and per-email (5/min) limits;
+  - rejects a domain outside `ALLOWED_EMAIL_DOMAINS` with `403`;
   - looks up the user, verifies bcrypt;
   - on failure logs `auth.login_failed` (email, IP, request id — never the password) and returns a
     generic `401` so account existence does not leak;
   - on success returns `Token`.
 - `GET /api/v1/auth/me` returns the current `UserRead`.
+- `GET /api/v1/auth/config` is public and returns `email_domain_restriction` plus
+  `allowed_domains`, so the login/register pages can hint the buyer's company domain without
+  leaking anything sensitive.
 
 ### `app/inbound.py` — the trusted-channel webhook
 
@@ -549,8 +555,8 @@ The only place that talks to the API.
   - on `204` returns `null`.
 - `sendInbound()` is separate: it sends `X-Inbound-Secret` and deliberately does **not** redirect on
   `401` (a bad secret is not an expired session).
-- `api` is a thin method map: auth, dashboard, performance, tickets, triage, draft, approve,
-  reject, status, knowledge, imports, moderation.
+- `api` is a thin method map: auth (including `authConfig`), dashboard, performance, tickets,
+  triage, draft, approve, reject, status, knowledge, imports, moderation.
 
 `markReturning()` / `isReturning()` track a 30-day “welcome back” window used by the login
 animation. They live here because `api.js` already owns `localStorage`.
@@ -575,8 +581,8 @@ the mock-draft animation and the generic vs returning welcome copy.
 
 | Page | Responsibility |
 | --- | --- |
-| `Login.jsx` | Email/password form; on success stores the token, marks the user as returning, navigates to the dashboard. Includes the mock-draft animation and one-time draft fade. |
-| `Register.jsx` | Creates an account, then sends the user to login. |
+| `Login.jsx` | Email/password form; reads the public auth config to hint the company domain; on success stores the token, marks the user as returning, navigates to the dashboard. Includes the mock-draft animation and one-time draft fade. |
+| `Register.jsx` | Creates an account (domain-restricted when configured), then signs in. Shows the company-domain hint. |
 | `Dashboard.jsx` | Loads `/dashboard`; shows status counts, draft acceptance, SLA state, and nearest deadlines. |
 | `Tickets.jsx` | Paginated/filterable inbox; opens the Simulate drawer; links to detail. |
 | `TicketDetail.jsx` | Shows the ticket, AI fields, cited sources, draft editor, approve/reject, status controls, and the audit timeline. |
@@ -592,12 +598,12 @@ text is rendered as text, which is the main XSS defense on the client.
 ### A. Register → login → authenticated request
 
 ```text
-Register.jsx → POST /auth/register → auth.register
-  → register limit → lowercase → duplicate check → bcrypt hash → INSERT
+Register.jsx → GET /auth/config (domain hint) → POST /auth/register → auth.register
+  → register limit → lowercase → domain allowlist → duplicate check → bcrypt hash → INSERT
   → 201 UserRead
 
-Login.jsx → POST /auth/login → auth.login
-  → IP limit + email limit → lookup → bcrypt.checkpw
+Login.jsx → GET /auth/config (domain hint) → POST /auth/login → auth.login
+  → IP limit + email limit → domain allowlist → lookup → bcrypt.checkpw
   → create_access_token → 200 {access_token}
   → localStorage["draftdesk_token"]
 

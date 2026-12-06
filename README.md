@@ -70,6 +70,20 @@ UPDATE users SET is_admin = true WHERE email = 'admin@example.com';
 
 Run it against the DraftDesk database (psql, pgAdmin, Render SQL console, etc.). The app reloads the user record on each authenticated request, so the change takes effect on the next request without re-login.
 
+## Company email restriction
+
+A buyer can lock an instance to their own email domain without changing code. Set
+`ALLOWED_EMAIL_DOMAINS` in `backend/.env` (and on the host):
+
+```dotenv
+ALLOWED_EMAIL_DOMAINS=acme.com,acme.co.uk
+```
+
+The allowlist is enforced on **both registration and login**; an empty value keeps the demo open
+to any email. The login and register pages read the public `GET /api/v1/auth/config` and show the
+first allowed domain as a hint. This is domain gating, not SSO or email verification — see
+[`docs/security/01-auth-and-sessions.md`](docs/security/01-auth-and-sessions.md).
+
 ## Security
 
 Start with the study handbook: [`docs/security/README.md`](docs/security/README.md). It explains
@@ -85,8 +99,10 @@ Implemented in this repo:
   `Retry-After`. Counters reset on restart and are per process; a multi-instance deployment
   needs a shared store (documented, not implemented).
 - **Security-event logs** (`draftdesk.security` logger): failed logins, rate-limit hits,
-  rejected imports/fetches, inbound secret failures, and admin knowledge moderation. Events
-  never include passwords, tokens, or document bodies.
+  rejected imports/fetches, inbound secret failures, blocked email domains, and admin knowledge
+  moderation. Events never include passwords, tokens, or document bodies.
+- **Optional company-email allowlist** (`ALLOWED_EMAIL_DOMAINS`): restricts registration and
+  sign-in to a buyer's domains; empty keeps the demo open. This is not SSO or email verification.
 - **Dependency checks**: `pip-audit` and `npm audit` in CI, plus `.github/dependabot.yml`
   for pip, npm, GitHub Actions, and Docker updates.
 - **Access-control tests**: another user's ticket or unapproved knowledge behaves as missing
@@ -138,7 +154,7 @@ cd D:\DraftDesk\backend
 .\.venv\Scripts\python.exe -m ruff check app tests migrations
 ```
 
-Current result: **167 passed**, coverage gate passed (**96.64%**, ≥95% required). The suite includes `tests/test_hardening.py` (security headers, HSTS opt-in, login/register/inbound rate limits, and security-event logging). Coverage is a signal, not the goal — the tests target failure paths (bad JWTs, AI outages, ownership violations, failed embeddings, abuse limits) and exact SLA boundaries.
+Current result: **175 passed**, coverage gate passed (**96.58%**, ≥95% required). The suite includes `tests/test_hardening.py` (security headers, HSTS opt-in, login/register/inbound rate limits, and security-event logging). Coverage is a signal, not the goal — the tests target failure paths (bad JWTs, AI outages, ownership violations, failed embeddings, abuse limits) and exact SLA boundaries.
 
 ## CI
 
@@ -165,6 +181,11 @@ Live demo once Render + Vercel are up: same steps against the deployed URLs (`VI
 
 Full walkthrough with production screenshots: [`docs/DEMO.md`](docs/DEMO.md).
 
+Pre-recorded 30-second demos (1920×1080, captions burned in):
+
+- Member flow: [`docs/demo/draftdesk-demo-30s.mp4`](docs/demo/draftdesk-demo-30s.mp4)
+- Admin flow: [`docs/demo/draftdesk-admin-30s.mp4`](docs/demo/draftdesk-admin-30s.mp4)
+
 No message is ever sent automatically — approval means a human accepted the draft; delivery is intentionally out of scope.
 
 ## API
@@ -175,6 +196,7 @@ No message is ever sent automatically — approval means a human accepted the dr
 | GET | `/health` | Liveness check |
 | POST | `/api/v1/auth/register` | Create account |
 | POST | `/api/v1/auth/login` | Get bearer token |
+| GET | `/api/v1/auth/config` | Public company-domain policy for the login/register hints |
 | GET | `/api/v1/auth/me` | Current user (protected) |
 
 ### Inbound webhook (public, shared secret)
