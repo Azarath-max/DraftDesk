@@ -7,6 +7,7 @@ from .dashboard import router as dashboard_router
 from .inbound import router as inbound_router
 from .knowledge import router as knowledge_router
 from .observability import RequestContextMiddleware
+from .security_headers import SecurityHeadersMiddleware
 from .tickets import router as tickets_router
 
 settings = get_settings()
@@ -21,6 +22,7 @@ app.add_middleware(
     expose_headers=["X-Request-ID"],
 )
 app.add_middleware(RequestContextMiddleware)
+app.add_middleware(SecurityHeadersMiddleware, hsts=settings.enable_hsts)
 
 
 @app.get("/health", tags=["system"])

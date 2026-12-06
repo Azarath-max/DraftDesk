@@ -28,8 +28,15 @@ sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT"
 | `GEMINI_API_KEY` | Google AI Studio key |
 | `CORS_ORIGINS` | JSON array string with the Vercel frontend origin, e.g. `["https://<your-app>.vercel.app"]` |
 | `INBOUND_WEBHOOK_SECRET` | Shared secret for `POST /api/v1/inbound`; empty disables the endpoint |
+| `FORWARDED_ALLOW_IPS` | `*` so uvicorn trusts Render's proxy and rate limits key on the real client IP |
 
 > **Format note:** `CORS_ORIGINS` must be a JSON array string (e.g. `["https://x.vercel.app"]`), not a plain comma-separated string — plain strings cause a pydantic-settings parse error at startup.
+
+> **Client IP note:** the app reads the TCP peer (`request.client`) and never trusts
+> `X-Forwarded-For` itself. On Render the container is reachable only through Render's proxy,
+> so set `FORWARDED_ALLOW_IPS=*`; uvicorn then rewrites `request.client` to the real client IP.
+> Without it, every request looks like it came from the proxy and the per-IP rate limits act as a
+> single global limit. Never set `*` on a host whose port is directly exposed to the internet.
 
 ## 4. Postgres
 

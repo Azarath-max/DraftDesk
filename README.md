@@ -8,17 +8,23 @@ A support inbox where Gemini classifies and drafts replies from your knowledge b
 
 ```
 D:\DraftDesk
-├── .github/workflows/ci.yml
+├── .github/
+│   ├── workflows/ci.yml
+│   └── dependabot.yml
 ├── backend/
 │   ├── app/          # FastAPI application
 │   ├── migrations/   # Alembic revisions
 │   ├── tests/        # pytest suite
 │   ├── Dockerfile
 │   └── .env.example
+├── docs/             # deployment, demo, and security study notes
 ├── frontend/         # React + Vite + Tailwind
 │   └── src/
 └── docker-compose.yml
 ```
+
+New to the codebase? Read [`docs/CODEBASE_TOUR.md`](docs/CODEBASE_TOUR.md) for a plain-English
+walkthrough of every backend module, migration, frontend page, and request flow.
 
 ## Frontend setup
 
@@ -64,6 +70,32 @@ UPDATE users SET is_admin = true WHERE email = 'admin@example.com';
 
 Run it against the DraftDesk database (psql, pgAdmin, Render SQL console, etc.). The app reloads the user record on each authenticated request, so the change takes effect on the next request without re-login.
 
+## Security
+
+Start with the study handbook: [`docs/security/README.md`](docs/security/README.md). It explains
+each control in plain English, how DraftDesk implements it, and what is intentionally deferred.
+
+Implemented in this repo:
+
+- **Security headers** (`backend/app/security_headers.py`): `X-Content-Type-Options`,
+  `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, a minimal `frame-ancestors` CSP,
+  and opt-in HSTS. Set `ENABLE_HSTS=true` **only** when the API is served over HTTPS.
+- **In-memory rate limits** (`backend/app/rate_limit.py`): login per IP and per email,
+  registration per IP, and the inbound webhook per IP. Exceeding a limit returns **429** with
+  `Retry-After`. Counters reset on restart and are per process; a multi-instance deployment
+  needs a shared store (documented, not implemented).
+- **Security-event logs** (`draftdesk.security` logger): failed logins, rate-limit hits,
+  rejected imports/fetches, inbound secret failures, and admin knowledge moderation. Events
+  never include passwords, tokens, or document bodies.
+- **Dependency checks**: `pip-audit` and `npm audit` in CI, plus `.github/dependabot.yml`
+  for pip, npm, GitHub Actions, and Docker updates.
+- **Access-control tests**: another user's ticket or unapproved knowledge behaves as missing
+  (404), and admin-only actions return 403.
+
+Known limits, written down rather than hidden: JWTs live in `localStorage`; there is no
+MFA/SSO/refresh token; rate limits are per process; uploads are size-capped but not
+malware-scanned. The handbook marks each of these as a future upgrade.
+
 ## Local setup
 
 ```powershell
@@ -106,16 +138,18 @@ cd D:\DraftDesk\backend
 .\.venv\Scripts\python.exe -m ruff check app tests migrations
 ```
 
-Current result: **98 passed**, coverage gate passed (**99.82%** at last run, ≥95% required). Coverage is a signal, not the goal — the added tests target failure paths (bad JWTs, AI outages, ownership violations, failed embeddings) and exact SLA boundaries.
+The suite now includes `tests/test_hardening.py` (security headers, HSTS opt-in, login/register/inbound rate limits, and security-event logging). CI enforces the 95% coverage gate; run the command above for the current local count. Coverage is a signal, not the goal — the tests target failure paths (bad JWTs, AI outages, ownership violations, failed embeddings, abuse limits) and exact SLA boundaries.
 
 ## CI
 
 `.github/workflows/ci.yml` runs on pushes to `master`, pull requests, and manual dispatch.
 
-- **Backend job** — starts a `pgvector/pgvector:pg17` service, creates separate test and migration databases, applies and reverses every Alembic revision, runs Ruff, then runs pytest with `--cov-fail-under=95`.
+- **Backend job** — starts a `pgvector/pgvector:pg17` service, audits Python dependencies with `pip-audit`, creates separate test and migration databases, applies and reverses every Alembic revision, runs Ruff, then runs pytest with `--cov-fail-under=95`.
 - **Frontend job** — uses `npm ci`, builds the Vite app, and audits production dependencies at `--audit-level=high`.
 
-Latest run: **success** (run `46772892441`) — both jobs green. The workflow lives at `.github/workflows/ci.yml`; the repo is initialized and pushed to GitHub (`github.com/Azarath-max/DraftDesk`).
+`.github/dependabot.yml` opens weekly update PRs for pip, npm, GitHub Actions, and the backend
+Docker base image. The workflow lives at `.github/workflows/ci.yml`; the repo is pushed to
+GitHub (`github.com/Azarath-max/DraftDesk`).
 
 ## Demo (Day 10)
 

@@ -1,6 +1,15 @@
 import hmac
+import logging
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Response, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    Header,
+    HTTPException,
+    Request,
+    Response,
+    status,
+)
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -8,6 +17,8 @@ from sqlalchemy.orm import Session
 from . import models, schemas
 from .config import get_settings
 from .db import get_db
+from .rate_limit import enforce, inbound_ip_limiter
+from .security_log import client_ip, log_event
 from .tickets import record_event
 
 router = APIRouter(prefix="/api/v1/inbound", tags=["inbound"])
@@ -35,6 +46,7 @@ def find_existing(db: Session, owner_id: int, external_id: str) -> models.Ticket
 )
 def receive_message(
     payload: schemas.InboundMessage,
+    request: Request,
     response: Response,
     db: Session = Depends(get_db),
     x_inbound_secret: str | None = Header(default=None),
@@ -47,12 +59,25 @@ def receive_message(
     is the provider's message id, so retries return the existing ticket instead
     of creating duplicates.
     """
+    # Limit before checking the secret so guessing is expensive.
+    enforce(
+        inbound_ip_limiter,
+        client_ip(request),
+        scope="inbound_ip",
+        request=request,
+    )
     if not secret:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Inbound webhook is not configured",
         )
     if not x_inbound_secret or not hmac.compare_digest(x_inbound_secret, secret):
+        log_event(
+            "inbound.rejected",
+            request,
+            level=logging.WARNING,
+            reason="invalid_secret",
+        )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid inbound secret",

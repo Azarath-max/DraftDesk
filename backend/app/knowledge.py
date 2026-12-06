@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import (
     APIRouter,
     Depends,
@@ -5,6 +7,7 @@ from fastapi import (
     Form,
     HTTPException,
     Query,
+    Request,
     UploadFile,
     status,
 )
@@ -21,6 +24,7 @@ from .ingest import (
     extract_file,
     fetch_link_text,
 )
+from .security_log import log_event
 
 router = APIRouter(prefix="/api/v1/knowledge", tags=["knowledge"])
 
@@ -122,6 +126,7 @@ def create_document(
     status_code=status.HTTP_201_CREATED,
 )
 async def import_file(
+    request: Request,
     file: UploadFile = File(...),
     title: str | None = Form(default=None),
     db: Session = Depends(get_db),
@@ -133,6 +138,14 @@ async def import_file(
     try:
         extracted = extract_file(file.filename or "upload", data, title)
     except IngestError as exc:
+        log_event(
+            "knowledge.import_rejected",
+            request,
+            level=logging.WARNING,
+            source="file",
+            filename=file.filename,
+            reason=str(exc),
+        )
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return _store_extracted(db, current_user, ai, extracted)
 
@@ -144,6 +157,7 @@ async def import_file(
 )
 def import_link(
     payload: schemas.KnowledgeLinkCreate,
+    request: Request,
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
     ai: GeminiClient = Depends(get_gemini_client),
@@ -152,6 +166,14 @@ def import_link(
     try:
         extracted = fetch_link_text(str(payload.url), payload.title)
     except IngestError as exc:
+        # Do not log the URL: query strings can carry tokens.
+        log_event(
+            "knowledge.import_rejected",
+            request,
+            level=logging.WARNING,
+            source="link",
+            reason=str(exc),
+        )
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return _store_extracted(db, current_user, ai, extracted)
 
@@ -250,6 +272,7 @@ def update_document(
 @router.post("/{document_id}/approve", response_model=schemas.KnowledgeRead)
 def approve_document(
     document_id: int,
+    request: Request,
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_admin),
 ):
@@ -264,12 +287,19 @@ def approve_document(
     document.status = models.KnowledgeStatus.APPROVED
     db.commit()
     db.refresh(document)
+    log_event(
+        "knowledge.approved",
+        request,
+        document_id=document.id,
+        actor=current_user.email,
+    )
     return document
 
 
 @router.post("/{document_id}/reject", response_model=schemas.KnowledgeRead)
 def reject_document(
     document_id: int,
+    request: Request,
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_admin),
 ):
@@ -284,21 +314,41 @@ def reject_document(
     document.status = models.KnowledgeStatus.REJECTED
     db.commit()
     db.refresh(document)
+    log_event(
+        "knowledge.rejected",
+        request,
+        document_id=document.id,
+        actor=current_user.email,
+    )
     return document
 
 
 @router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_document(
     document_id: int,
+    request: Request,
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
     """Deleting from the shared source of truth is an admin-only action."""
     document = get_visible_document(db, document_id, current_user)
     if not current_user.is_admin:
+        log_event(
+            "knowledge.delete_denied",
+            request,
+            level=logging.WARNING,
+            document_id=document.id,
+            actor=current_user.email,
+        )
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Admin privileges required to delete knowledge documents",
         )
     db.delete(document)
     db.commit()
+    log_event(
+        "knowledge.deleted",
+        request,
+        document_id=document_id,
+        actor=current_user.email,
+    )

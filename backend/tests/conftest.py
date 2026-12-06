@@ -12,6 +12,7 @@ from app.ai import get_gemini_client  # noqa: E402
 from app.db import Base, get_db  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import User  # noqa: E402
+from app.rate_limit import reset_all_limiters  # noqa: E402
 
 # pgvector needs real Postgres; tests use a separate database from dev data.
 TEST_DATABASE_URL = (
@@ -67,6 +68,14 @@ def db_session(engine):
     finally:
         session.close()
         Base.metadata.drop_all(bind=engine)
+
+
+@pytest.fixture(autouse=True)
+def _reset_rate_limits():
+    """Rate limits are process-wide; every test starts from a clean window."""
+    reset_all_limiters()
+    yield
+    reset_all_limiters()
 
 
 @pytest.fixture()

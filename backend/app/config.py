@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     embedding_dimensions: int = 768
     # Shared secret for POST /api/v1/inbound. Empty disables the endpoint.
     inbound_webhook_secret: str = ""
+    # Only enable once the API is served over HTTPS (e.g. Render/Vercel).
+    enable_hsts: bool = False
     cors_origins: list[str] = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",
@@ -41,7 +43,11 @@ class Settings(BaseSettings):
     @field_validator("cors_origins", mode="before")
     @classmethod
     def parse_cors_origins(cls, value: object) -> object:
-        """Accept comma-separated origins from the environment, e.g. CORS_ORIGINS=https://x.vercel.app,https://y.vercel.app."""
+        """Normalize origins.
+
+        Environment variables must be a JSON array, e.g.
+        CORS_ORIGINS=["https://x.vercel.app","https://y.vercel.app"].
+        """
         if isinstance(value, str):
             return [origin.strip() for origin in value.split(",") if origin.strip()]
         return value
